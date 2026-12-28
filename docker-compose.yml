@@ -1,0 +1,21 @@
+# python3 install.py fills in .env and starts this. By hand: make topology.json first (docs/SETUP.md), then
+#   mkdir -p state && printf 'NETTOPO_UID=%s\nNETTOPO_GID=%s\n' "$(id -u)" "$(id -g)" > .env && docker compose up -d --build
+services:
+  nettopo:
+    build: .
+    image: nettopo
+    restart: unless-stopped
+    user: "${NETTOPO_UID:-1000}:${NETTOPO_GID:-1000}"   # you, so it can read the key and password files
+    ports:
+      - "${NETTOPO_PORT:-8088}:8088"
+    working_dir: /config
+    volumes:
+      - .:/config:ro
+      - ./state:/data
+    environment:
+      NETTOPO_CONFIG: /config/topology.json
+      NETTOPO_STATE: /data/known-devices.json
+      NETTOPO_HOSTS: "${NETTOPO_HOSTS:-}"   # your own domain name, when you use a reverse proxy
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]

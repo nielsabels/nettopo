@@ -1,0 +1,91 @@
+# The image is not published yet: build it from the Dockerfile and push it to a registry your cluster can read.
+image:
+  repository: "" # required, for example registry.example.org/nettopo
+  tag: "" # default: the chart's appVersion
+  pullPolicy: IfNotPresent
+imagePullSecrets: [] # - name: my-registry
+
+# Your ASUS router, see docs/SETUP.md for the key.
+router:
+  host: 192.168.50.1
+  user: admin # the name you log in to the router's web page with
+  # Secret you make yourself, with the keys
+  #   id_rsa       private RSA key; its public half is on the router
+  #   known_hosts  output of ssh-keyscan for the router and every mesh node
+  #   password     only for meshNodes: the router's password
+  existingSecret: nettopo-router
+  meshNodes: [] # addresses of AiMesh nodes, for the Wi-Fi name of their devices: [192.168.50.2]
+
+# Extra devices and connections on the map, on top of Internet and Router (and Modem).
+nodes: [] # - {id: nas, label: NAS, type: nas, os: linux, mac: "aa:bb:cc:dd:ee:ff"}
+links: [] # - {source: router, target: nas, kind: wired}
+# Any other topology.json setting, see docs/REFERENCE.md. Wins over what the chart sets.
+config: {} # lan_cidrs: ["192.168.50.0/24"]
+
+# DNS requests per device, from AdGuard Home without a login.
+adguard:
+  url: "" # http://192.168.50.10:3000
+
+# Signal of a Ziggo cable modem.
+modem:
+  url: "" # http://192.168.178.1
+  existingSecret: "" # optional, key "password": also shows model and firmware
+
+# Show this cluster on the map. Makes a ClusterRole that may only list nodes, namespaces, pods, ingresses and Traefik
+# ingressroutes.
+kubernetes:
+  enabled: true
+  name: Kubernetes
+  # Listing pods also shows their settings, with any password written straight into them. Point this at
+  # kube-state-metrics to read the pods there instead: the ClusterRole then has no pods.
+  podMetrics: "" # http://kube-state-metrics.monitoring:8080/metrics
+
+# Firewall tab: live iptables rules of the node nettopo runs on. Runs a second pod as root on the host network with
+# NET_ADMIN and NET_RAW; it only lists rules. Not possible in namespaces with the "baseline" or "restricted" policy.
+firewall:
+  enabled: false
+  hostPath: /run/nettopo # where the two pods share the rules, on the node
+  resources:
+    requests: {cpu: 10m, memory: 24Mi}
+    limits: {cpu: 200m, memory: 96Mi}
+
+service:
+  type: ClusterIP
+  port: 8088
+  annotations: {}
+
+# nettopo has no login. Keep it on your LAN or VPN, or put a proxy with a login in front.
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+  labels: {}
+  host: "" # nettopo.example.org
+  tls: false
+  tlsSecretName: "" # default: <release>-tls
+# Other host names nettopo may be opened by. The ingress host, IP addresses and local names always work.
+allowedHosts: []
+
+# Remembers when a device was first seen, for the NEW label.
+persistence:
+  enabled: true
+  size: 64Mi
+  storageClass: "" # default: the cluster's default class
+  existingClaim: ""
+
+metrics:
+  serviceMonitor: # needs the Prometheus Operator
+    enabled: false
+    interval: 60s
+    labels: {}
+
+timezone: Etc/UTC
+interval: 2 # seconds between updates
+env: [] # extra environment variables
+resources:
+  requests: {cpu: 20m, memory: 48Mi}
+  limits: {cpu: 300m, memory: 192Mi}
+nodeSelector: {}
+tolerations: []
+affinity: {}
+podAnnotations: {}

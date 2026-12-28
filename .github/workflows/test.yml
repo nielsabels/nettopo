@@ -1,0 +1,37 @@
+name: test
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      matrix:
+        python: ["3.9", "3.14"]
+    container: python:${{ matrix.python }}-slim
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: apt-get update -qq && apt-get install -y -qq openssh-client
+      - run: pip install --quiet --root-user-action=ignore paramiko==3.5.1
+      - run: python -W ignore -m unittest discover -s tests
+  page-and-chart:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: sh tests/check_js.sh
+      - run: helm lint chart --set image.repository=nettopo
+      - run: docker build -t nettopo .
+      - run: |   # does the container start, as the user docker-compose.yml gives it?
+          mkdir -p state && cp topology.example.json topology.json
+          printf 'NETTOPO_UID=%s\nNETTOPO_GID=%s\n' "$(id -u)" "$(id -g)" > .env
+          docker compose up -d
+          for i in $(seq 20); do curl -fs localhost:8088/api/topology | grep -q '"nodes": \[{' && exit 0; sleep 1; done
+          docker compose logs; exit 1

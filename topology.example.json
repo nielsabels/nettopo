@@ -1,0 +1,164 @@
+{
+ "_comment": "Static infra + known devices. Unknown ARP neighbours attach to default_parent. wifi_sources: AP id -> command printing `iw dev <if> station dump`.",
+ "default_parent": "switch",
+ "nodes": [
+  {
+   "id": "internet",
+   "label": "Internet",
+   "type": "internet"
+  },
+  {
+   "id": "router",
+   "label": "Router",
+   "type": "router",
+   "ip": "192.168.50.1"
+  },
+  {
+   "id": "switch",
+   "label": "Core switch",
+   "type": "switch"
+  },
+  {
+   "id": "ap-living",
+   "label": "AP Living room",
+   "type": "ap"
+  },
+  {
+   "id": "ap-attic",
+   "label": "AP Attic (mesh)",
+   "type": "ap"
+  },
+  {
+   "id": "k3s",
+   "label": "K3s node",
+   "type": "server",
+   "os": "linux",
+   "ip": "192.168.50.10"
+  },
+  {
+   "id": "nas",
+   "label": "NAS",
+   "type": "nas",
+   "os": "linux"
+  },
+  {
+   "id": "laptop",
+   "label": "Laptop",
+   "type": "laptop",
+   "parent": "ap-living",
+   "link": "wireless",
+   "os": "windows"
+  },
+  {
+   "id": "phone",
+   "label": "Phone",
+   "type": "phone",
+   "parent": "ap-living",
+   "link": "wireless",
+   "os": "ios"
+  },
+  {
+   "id": "tv",
+   "label": "TV",
+   "type": "tv",
+   "parent": "ap-attic",
+   "link": "wireless",
+   "os": "android"
+  },
+  {
+   "id": "printer",
+   "label": "Printer",
+   "type": "printer",
+   "parent": "ap-attic",
+   "link": "wireless"
+  },
+  {
+   "id": "iot",
+   "label": "Thermostat",
+   "type": "iot",
+   "parent": "ap-attic",
+   "link": "wireless",
+   "os": "linux"
+  },
+  {
+   "id": "macbook",
+   "label": "MacBook",
+   "type": "laptop",
+   "os": "macos",
+   "parent": "ap-living",
+   "link": "wireless"
+  },
+  {
+   "id": "pixel",
+   "label": "Pixel 8",
+   "type": "phone",
+   "os": "android",
+   "parent": "ap-attic",
+   "link": "wireless"
+  },
+  {
+   "id": "gamingpc",
+   "label": "Gaming PC",
+   "type": "desktop",
+   "os": "windows",
+   "parent": "switch"
+  }
+ ],
+ "links": [
+  {
+   "source": "internet",
+   "target": "router",
+   "kind": "wan",
+   "label": "WAN"
+  },
+  {
+   "source": "router",
+   "target": "switch",
+   "kind": "wired",
+   "label": "1 GbE"
+  },
+  {
+   "source": "switch",
+   "target": "k3s",
+   "kind": "wired",
+   "label": "1 GbE",
+   "iface": "eth0"
+  },
+  {
+   "source": "switch",
+   "target": "nas",
+   "kind": "wired",
+   "label": "1 GbE"
+  },
+  {
+   "source": "router",
+   "target": "ap-living",
+   "kind": "wired",
+   "label": "1 GbE"
+  },
+  {
+   "source": "ap-living",
+   "target": "ap-attic",
+   "kind": "wireless",
+   "label": "mesh backhaul"
+  }
+ ],
+ "wifi_sources": {
+  "_example_ap-living": "ssh -o BatchMode=yes root@ap-living 'iw dev wlan0 station dump; iw dev wlan1 station dump'"
+ },
+ "router_sources": {
+  "_asus": {
+   "ssh": {
+    "host": "192.168.50.1",
+    "user": "your-router-login",
+    "key": "/path/to/id_rsa",
+    "known_hosts": "/path/to/known_hosts"
+   }
+  }
+ },
+ "lan_cidrs": [],
+ "zones": {
+  "lan": "Physical network",
+  "k8s": "Kubernetes cluster"
+ }
+}

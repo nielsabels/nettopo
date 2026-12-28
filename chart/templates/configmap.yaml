@@ -1,0 +1,9 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "nettopo.fullname" . }}
+  labels: {{- include "nettopo.labels" . | nindent 4 }}
+data:
+  # read again every few seconds: a change needs no restart
+  topology.json: |
+    {{- include "nettopo.topology" . | nindent 4 }}

@@ -1,0 +1,67 @@
+{{- if .Values.firewall.enabled }}
+{{- /* Writes the node's iptables rules to a file that the web pod reads, so the web pod itself needs no rights on the
+host. NET_ADMIN would also allow changing rules, so: no other rights, no port, no service account token. */}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "nettopo.fullname" . }}-firewall
+  labels: {{- include "nettopo.labels" . | nindent 4 }}
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels: {{- include "nettopo.selector" . | nindent 6 }}
+      app.kubernetes.io/component: firewall
+  template:
+    metadata:
+      labels: {{- include "nettopo.labels" . | nindent 8 }}
+        app.kubernetes.io/component: firewall
+    spec:
+      hostNetwork: true
+      dnsPolicy: ClusterFirstWithHostNet
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      terminationGracePeriodSeconds: 2
+      securityContext:
+        runAsUser: 0
+        runAsGroup: 65534 # the web pod's group: the file is 0640
+        seccompProfile:
+          type: RuntimeDefault
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      affinity: # same node as the web pod: they share a directory
+        podAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - topologyKey: kubernetes.io/hostname
+              labelSelector:
+                matchLabels: {{- include "nettopo.selector" . | nindent 18 }}
+                  app.kubernetes.io/component: web
+      {{- with .Values.tolerations }}
+      tolerations: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: firewall
+          image: {{ include "nettopo.image" . | quote }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          args: ["--firewall-dump", "/run/nettopo/firewall.txt", "--interval", "3"]
+          readinessProbe:
+            exec:
+              command: ["sh", "-c", "[ -n \"$(find /run/nettopo/firewall.txt -mmin -1)\" ]"]
+            periodSeconds: 10
+          resources: {{- toYaml .Values.firewall.resources | nindent 12 }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+              add: ["NET_ADMIN", "NET_RAW"]
+          volumeMounts:
+            - {name: snapshot, mountPath: /run/nettopo}
+      volumes:
+        - name: snapshot
+          hostPath:
+            path: {{ .Values.firewall.hostPath }}
+            type: DirectoryOrCreate
+{{- end }}

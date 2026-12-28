@@ -1,0 +1,32 @@
+name: Something does not work
+description: A bug, or a router that is not read correctly
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "Please remove public addresses, MACs, device names and Wi-Fi names from everything you paste. Setup problems: see [It does not work](../blob/HEAD/docs/SETUP.md#it-does-not-work) first."
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens, and what did you expect?
+    validations:
+      required: true
+  - type: input
+    id: router
+    attributes:
+      label: Router model and firmware
+      placeholder: RT-AX88U, Merlin 3004.388.8, two AiMesh nodes
+    validations:
+      required: true
+  - type: dropdown
+    id: how
+    attributes:
+      label: How do you run it?
+      options: [Docker, Python, Helm]
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Messages from nettopo, and the output of `python3 install.py --check`
+      render: text

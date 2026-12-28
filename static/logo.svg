@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="nettopo">
+  <defs>
+    <linearGradient id="bg" x2="0" y2="1"><stop stop-color="#1b2536"/><stop offset="1" stop-color="#0d1016"/></linearGradient>
+    <linearGradient id="n" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#8accff"/><stop offset="1" stop-color="#3b78f0"/></linearGradient>
+  </defs>
+  <rect x="4" y="4" width="504" height="504" rx="110" fill="url(#bg)" stroke="#2f4060" stroke-width="8"/>
+  <g id="mark" fill="none" stroke-linecap="round">
+    <path d="M132 384V244a124 124 0 0 1 248 0V384" stroke="url(#n)" stroke-width="40"/>
+    <path d="M190 262a92 92 0 0 1 132 0" stroke="#5aa9ff" stroke-width="26"/>
+    <path d="M221 306a50 50 0 0 1 70 0" stroke="#5aa9ff" stroke-width="26"/>
+    <g stroke="#121926" stroke-width="14">
+      <circle cx="256" cy="120" r="50" fill="#e8f2ff"/>
+      <circle cx="132" cy="384" r="50" fill="#3ecf8e"/>
+      <circle cx="380" cy="384" r="50" fill="#f5b942"/>
+    </g>
+    <circle cx="256" cy="352" r="19" fill="#5aa9ff"/>
+  </g>
+</svg>

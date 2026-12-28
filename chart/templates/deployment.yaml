@@ -1,0 +1,129 @@
+{{- $name := include "nettopo.fullname" . }}
+{{- $hosts := .Values.allowedHosts }}
+{{- if .Values.ingress.enabled }}{{ $hosts = append $hosts .Values.ingress.host }}{{ end }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  labels: {{- include "nettopo.labels" . | nindent 4 }}
+spec:
+  replicas: 1 # keeps its state in memory and in one file
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels: {{- include "nettopo.selector" . | nindent 6 }}
+      app.kubernetes.io/component: web
+  template:
+    metadata:
+      labels: {{- include "nettopo.labels" . | nindent 8 }}
+        app.kubernetes.io/component: web
+      {{- with .Values.podAnnotations }}
+      annotations: {{- toYaml . | nindent 8 }}
+      {{- end }}
+    spec:
+      serviceAccountName: {{ $name }}
+      automountServiceAccountToken: {{ .Values.kubernetes.enabled }}
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        fsGroup: 65534
+        seccompProfile:
+          type: RuntimeDefault
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: nettopo
+          image: {{ include "nettopo.image" . | quote }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          env:
+            - name: TZ
+              value: {{ .Values.timezone | quote }}
+            - name: PORT
+              value: "8088"
+            - name: NETTOPO_CONFIG
+              value: /config/topology.json
+            - name: NETTOPO_STATE
+              value: /data/known-devices.json
+            - name: NETTOPO_INTERVAL
+              value: {{ .Values.interval | quote }}
+            {{- with $hosts }}
+            - name: NETTOPO_HOSTS
+              value: {{ join "," . | quote }}
+            {{- end }}
+            {{- if .Values.firewall.enabled }}
+            - name: NETTOPO_FIREWALL_FILE
+              value: /run/nettopo/firewall.txt
+            {{- end }}
+            {{- with .Values.env }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          ports:
+            - name: http
+              containerPort: 8088
+          startupProbe:
+            httpGet: {path: /healthz, port: http}
+            failureThreshold: 30
+            periodSeconds: 2
+          readinessProbe:
+            httpGet: {path: /healthz, port: http}
+          livenessProbe:
+            httpGet: {path: /healthz, port: http}
+            periodSeconds: 30
+          resources: {{- toYaml .Values.resources | nindent 12 }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - {name: config, mountPath: /config, readOnly: true}
+            - {name: data, mountPath: /data}
+            - {name: tmp, mountPath: /tmp}
+            - {name: router, mountPath: /secret/router, readOnly: true}
+            {{- if .Values.modem.existingSecret }}
+            - {name: modem, mountPath: /secret/modem, readOnly: true}
+            {{- end }}
+            {{- if .Values.firewall.enabled }}
+            - {name: firewall, mountPath: /run/nettopo, readOnly: true}
+            {{- end }}
+      volumes:
+        - name: config
+          configMap:
+            name: {{ $name }}
+        - name: data
+          {{- if .Values.persistence.enabled }}
+          persistentVolumeClaim:
+            claimName: {{ .Values.persistence.existingClaim | default $name }}
+          {{- else }}
+          emptyDir: {}
+          {{- end }}
+        - name: tmp
+          emptyDir: {}
+        - name: router
+          secret:
+            secretName: {{ required "router.existingSecret is required" .Values.router.existingSecret }}
+            defaultMode: 0440
+        {{- with .Values.modem.existingSecret }}
+        - name: modem
+          secret:
+            secretName: {{ . }}
+            defaultMode: 0440
+        {{- end }}
+        {{- if .Values.firewall.enabled }}
+        - name: firewall
+          hostPath:
+            path: {{ .Values.firewall.hostPath }}
+            type: DirectoryOrCreate
+        {{- end }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity: {{- toYaml . | nindent 8 }}
+      {{- end }}

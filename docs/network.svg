@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 798" width="1600" height="798" font-family="Inter,Segoe UI,Helvetica,Arial,sans-serif"><title>Example home network</title><rect width="100%" height="100%" fill="#fff"/><text x="40" y="50" font-size="26" fill="#202124" text-anchor="start" font-weight="700">Example home network</text>
+<rect x="625.0" y="90" width="350" height="66" rx="8" fill="#E8F0FE" stroke="#3B6FD4" stroke-width="2"/>
+<text x="800.0" y="129.0" font-size="17" fill="#202124" text-anchor="middle" font-weight="700">Internet</text>
+<path d="M800.0 156L800.0 196" stroke="#5F6368" stroke-width="3" fill="none"/>
+<rect x="625.0" y="196" width="350" height="66" rx="8" fill="#FEF7E0" stroke="#B06000" stroke-width="2"/>
+<text x="800.0" y="224.0" font-size="17" fill="#202124" text-anchor="middle" font-weight="700">Modem</text>
+<text x="800.0" y="247.0" font-size="14" fill="#5F6368" text-anchor="middle">198.51.100.1</text>
+<path d="M800.0 262L800.0 302" stroke="#5F6368" stroke-width="3" fill="none"/>
+<rect x="625.0" y="302" width="350" height="66" rx="8" fill="#FEF7E0" stroke="#B06000" stroke-width="2"/>
+<text x="800.0" y="330.0" font-size="17" fill="#202124" text-anchor="middle" font-weight="700">Main router</text>
+<text x="800.0" y="353.0" font-size="14" fill="#5F6368" text-anchor="middle">192.0.2.1  ·  192.0.2.0/24</text>
+<path d="M975.0 335L1120.0 335" stroke="#5F6368" stroke-width="3" fill="none"/>
+<rect x="1120.0" y="302" width="350" height="66" rx="8" fill="#E8F0FE" stroke="#3B6FD4" stroke-width="2"/>
+<text x="1295.0" y="330.0" font-size="17" fill="#202124" text-anchor="middle" font-weight="700">VPN</text>
+<text x="1295.0" y="353.0" font-size="14" fill="#5F6368" text-anchor="middle">optional tunnel</text>
+<path d="M800.0 368L800.0 398" stroke="#5F6368" stroke-width="3" fill="none"/>
+<path d="M215.0 398L1385.0 398" stroke="#5F6368" stroke-width="3" fill="none"/>
+<path d="M215.0 398L215.0 438" stroke="#5F6368" stroke-width="3" fill="none"/>
+<rect x="40.0" y="438" width="350" height="66" rx="8" fill="#E6F4EA" stroke="#188038" stroke-width="2"/>
+<text x="215.0" y="466.0" font-size="17" fill="#202124" text-anchor="middle" font-weight="700">Home server</text>
+<text x="215.0" y="489.0" font-size="14" fill="#5F6368" text-anchor="middle">192.0.2.10</text>
+<path d="M215.0 504L215.0 524" stroke="#5F6368" stroke-width="3" fill="none"/>
+<rect x="40.0" y="524" width="350" height="204" rx="8" fill="#fff" stroke="#BDC1C6"/>
+<text x="56.0" y="554" font-size="15" fill="#202124" text-anchor="start" font-weight="700">nettopo</text>
+<text x="56.0" y="572" font-size="13" fill="#5F6368" text-anchor="start">this app</text>
+<text x="56.0" y="600" font-size="15" fill="#202124" text-anchor="start" font-weight="700">Kubernetes</text>
+<text x="56.0" y="618" font-size="13" fill="#5F6368" text-anchor="start">apps and web addresses</text>
+<text x="56.0" y="646" font-size="15" fill="#202124" text-anchor="start" font-weight="700">Reverse proxy</text>
+<text x="56.0" y="664" font-size="13" fill="#5F6368" text-anchor="start">HTTPS and sign-in</text>
+<text x="56.0" y="692" font-size="15" fill="#202124" text-anchor="start" font-weight="700">AdGuard Home</text>
+<text x="56.0" y="710" font-size="13" fill="#5F6368" text-anchor="start">DNS for the home network</text>
+<path d="M605.0 398L605.0 438" stroke="#5F6368" stroke-width="3" fill="none" stroke-dasharray="4 7" stroke-linecap="round"/>
+<rect x="430.0" y="438" width="350" height="66" rx="8" fill="#FEF7E0" stroke="#B06000" stroke-width="2"/>
+<text x="605.0" y="466.0" font-size="17" fill="#202124" text-anchor="middle" font-weight="700">Mesh router 1</text>
+<text x="605.0" y="489.0" font-size="14" fill="#5F6368" text-anchor="middle">192.0.2.2</text>
+<path d="M605.0 504L605.0 524" stroke="#5F6368" stroke-width="3" fill="none"/>
+<rect x="430.0" y="524" width="350" height="158" rx="8" fill="#fff" stroke="#BDC1C6"/>
+<text x="446.0" y="554" font-size="15" fill="#202124" text-anchor="start" font-weight="700">Laptop</text>
+<text x="446.0" y="572" font-size="13" fill="#5F6368" text-anchor="start">Wi-Fi, 5 GHz</text>
+<text x="446.0" y="600" font-size="15" fill="#202124" text-anchor="start" font-weight="700">Phone</text>
+<text x="446.0" y="618" font-size="13" fill="#5F6368" text-anchor="start">Wi-Fi, 5 GHz</text>
+<text x="446.0" y="646" font-size="15" fill="#202124" text-anchor="start" font-weight="700">TV</text>
+<text x="446.0" y="664" font-size="13" fill="#5F6368" text-anchor="start">Wi-Fi, 2.4 GHz</text>
+<path d="M995.0 398L995.0 438" stroke="#5F6368" stroke-width="3" fill="none" stroke-dasharray="4 7" stroke-linecap="round"/>
+<rect x="820.0" y="438" width="350" height="66" rx="8" fill="#FEF7E0" stroke="#B06000" stroke-width="2"/>
+<text x="995.0" y="466.0" font-size="17" fill="#202124" text-anchor="middle" font-weight="700">Mesh router 2</text>
+<text x="995.0" y="489.0" font-size="14" fill="#5F6368" text-anchor="middle">192.0.2.3</text>
+<path d="M995.0 504L995.0 524" stroke="#5F6368" stroke-width="3" fill="none"/>
+<rect x="820.0" y="524" width="350" height="158" rx="8" fill="#fff" stroke="#BDC1C6"/>
+<text x="836.0" y="554" font-size="15" fill="#202124" text-anchor="start" font-weight="700">Desktop</text>
+<text x="836.0" y="572" font-size="13" fill="#5F6368" text-anchor="start">cable</text>
+<text x="836.0" y="600" font-size="15" fill="#202124" text-anchor="start" font-weight="700">Tablet</text>
+<text x="836.0" y="618" font-size="13" fill="#5F6368" text-anchor="start">Wi-Fi, 5 GHz</text>
+<text x="836.0" y="646" font-size="15" fill="#202124" text-anchor="start" font-weight="700">Game console</text>
+<text x="836.0" y="664" font-size="13" fill="#5F6368" text-anchor="start">Wi-Fi, 5 GHz</text>
+<path d="M1385.0 398L1385.0 438" stroke="#5F6368" stroke-width="3" fill="none"/>
+<rect x="1210.0" y="438" width="350" height="66" rx="8" fill="#F6F7F8" stroke="#80868B" stroke-width="2"/>
+<text x="1385.0" y="466.0" font-size="17" fill="#202124" text-anchor="middle" font-weight="700">Directly on the main router</text>
+<text x="1385.0" y="489.0" font-size="14" fill="#5F6368" text-anchor="middle">192.0.2.1</text>
+<path d="M1385.0 504L1385.0 524" stroke="#5F6368" stroke-width="3" fill="none"/>
+<rect x="1210.0" y="524" width="350" height="158" rx="8" fill="#fff" stroke="#BDC1C6"/>
+<text x="1226.0" y="554" font-size="15" fill="#202124" text-anchor="start" font-weight="700">Phone</text>
+<text x="1226.0" y="572" font-size="13" fill="#5F6368" text-anchor="start">Wi-Fi, 5 GHz</text>
+<text x="1226.0" y="600" font-size="15" fill="#202124" text-anchor="start" font-weight="700">Speaker</text>
+<text x="1226.0" y="618" font-size="13" fill="#5F6368" text-anchor="start">Wi-Fi, 2.4 GHz</text>
+<text x="1226.0" y="646" font-size="15" fill="#202124" text-anchor="start" font-weight="700">Smart device</text>
+<text x="1226.0" y="664" font-size="13" fill="#5F6368" text-anchor="start">Wi-Fi, 2.4 GHz</text>
+<text x="40.0" y="770" font-size="13" fill="#5F6368" text-anchor="start">Solid line: cable. Dotted line: Wi-Fi link between routers. All names and addresses are made up.</text></svg>

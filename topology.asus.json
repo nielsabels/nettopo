@@ -1,0 +1,16 @@
+{
+ "default_parent": "router",
+ "nodes": [
+  {"id": "internet", "label": "Internet", "type": "internet"},
+  {"id": "router", "label": "Router", "type": "router", "ip": "192.168.50.1"}
+ ],
+ "links": [
+  {"source": "internet", "target": "router", "kind": "wan", "label": "WAN"}
+ ],
+ "router_sources": {
+  "asus": {"ssh": {"host": "192.168.50.1", "user": "admin", "key": "nettopo_rsa", "known_hosts": "known_hosts"}}
+ },
+ "ssid_sources": [
+  {"host": "192.168.50.1", "user": "admin", "key": "nettopo_rsa", "known_hosts": "known_hosts"}
+ ]
+}

@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 740" role="img" aria-labelledby="t d">
+<title id="t">How nettopo works</title>
+<desc id="d">nettopo reads your ASUS router and AiMesh nodes, checks which devices are online, and can also read Kubernetes, a cable modem, AdGuard Home and a server firewall. It makes one live map that you open in a browser, and metrics for Grafana.</desc>
+<style>
+text{font-family:Inter,"Segoe UI",Helvetica,Arial,sans-serif;fill:#e6edf7}
+.h{font-size:28px;font-weight:700}.t{font-size:18px;font-weight:600}.s{font-size:15px;fill:#a3b0c4}.p{font-size:13px;font-weight:600;fill:#c7d3e5}.g{font-size:13px;font-weight:600;fill:#8b99ae;letter-spacing:1.2px}
+.i{fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.l{fill:none;stroke-width:2;stroke-opacity:.35}.f{fill:none;stroke-width:6;stroke-linecap:round;stroke-dasharray:0 46;animation:f 2.4s linear infinite}
+@keyframes f{to{stroke-dashoffset:-46}}
+@media (prefers-reduced-motion:reduce){.f{animation:none}}
+</style>
+<defs><linearGradient id="bg" x2="0" y2="1"><stop stop-color="#151d2b"/><stop offset="1" stop-color="#0d1016"/></linearGradient>
+<linearGradient id="n" x2="1" y2="1"><stop stop-color="#8accff"/><stop offset="1" stop-color="#3b78f0"/></linearGradient></defs>
+<rect x="1" y="1" width="1198" height="738" rx="24" fill="url(#bg)" stroke="#2f4060" stroke-width="2"/>
+<text x="40" y="58" class="h">How nettopo works</text>
+<text x="40" y="86" class="s">It only reads. Nothing is installed on your router.</text>
+<path d="M360 166C430 166 430 212 500 212" class="l" stroke="#5aa9ff"/><path d="M360 166C430 166 430 212 500 212" class="f" stroke="#5aa9ff"/>
+<path d="M360 252C430 252 430 232 500 232" class="l" stroke="#5aa9ff"/><path d="M360 252C430 252 430 232 500 232" class="f" stroke="#5aa9ff"/>
+<path d="M360 378C440 378 420 252 500 252" class="l" stroke="#8b99ae"/><path d="M360 378C440 378 420 252 500 252" class="f" stroke="#8b99ae"/>
+<path d="M360 464C440 464 420 272 500 272" class="l" stroke="#8b99ae"/><path d="M360 464C440 464 420 272 500 272" class="f" stroke="#8b99ae"/>
+<path d="M360 550H500" class="l" stroke="#8b99ae"/><path d="M360 550H500" class="f" stroke="#8b99ae"/>
+<path d="M360 636C430 636 430 590 500 590" class="l" stroke="#8b99ae"/><path d="M360 636C430 636 430 590 500 590" class="f" stroke="#8b99ae"/>
+<path d="M650 292V340" class="l" stroke="#5aa9ff"/><path d="M650 292V340" class="f" stroke="#5aa9ff"/>
+<path d="M800 370C880 370 860 176 940 176" class="l" stroke="#f5b942"/><path d="M800 370C880 370 860 176 940 176" class="f" stroke="#f5b942"/>
+<path d="M800 400H940" class="l" stroke="#3ecf8e"/><path d="M800 400H940" class="f" stroke="#3ecf8e"/>
+<path d="M800 570H940" class="l" stroke="#3ecf8e"/><path d="M800 570H940" class="f" stroke="#3ecf8e"/>
+<rect x="40" y="130" width="320" height="72" rx="14" fill="#5aa9ff" fill-opacity=".09" stroke="#5aa9ff" stroke-opacity=".6"/>
+<g transform="translate(58 154)" stroke="#5aa9ff" class="i"><path d="M7 13 5 5M17 13l2-8M9 8a4 4 0 0 1 6 0"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 16.5h.01M11 16.5h.01"/></g>
+<text x="98" y="161" class="t">ASUS and AiMesh</text>
+<text x="98" y="184" class="s">devices, Wi-Fi signal, networks</text>
+<rect x="306" y="142" width="42" height="24" rx="12" fill="#243147"/>
+<text x="327.0" y="158.5" class="p" text-anchor="middle">SSH</text>
+<rect x="40" y="216" width="320" height="72" rx="14" fill="#5aa9ff" fill-opacity=".09" stroke="#5aa9ff" stroke-opacity=".6"/>
+<g transform="translate(58 240)" stroke="#5aa9ff" class="i"><rect x="2" y="5" width="14" height="10" rx="1.5"/><path d="M1 19h13"/><rect x="17" y="9" width="6" height="11" rx="1.5"/></g>
+<text x="98" y="247" class="t">Your devices</text>
+<text x="98" y="270" class="s">online or not, kind of device</text>
+<rect x="298" y="228" width="50" height="24" rx="12" fill="#243147"/>
+<text x="323.0" y="244.5" class="p" text-anchor="middle">ping</text>
+<text x="40" y="326" class="g">OPTIONAL</text>
+<rect x="40" y="342" width="320" height="72" rx="14" fill="#8b99ae" fill-opacity=".09" stroke="#8b99ae" stroke-opacity=".6" stroke-dasharray="6 5"/>
+<g transform="translate(58 366)" stroke="#8b99ae" class="i"><path d="m12 2 8.5 4.8v10.4L12 22l-8.5-4.8V6.8z"/><circle cx="12" cy="12" r="3"/><path d="M12 5v4M12 15v4M6 8.5l3.4 2M14.6 13.5l3.4 2M18 8.5l-3.4 2M9.4 13.5l-3.4 2"/></g>
+<text x="98" y="373" class="t">Kubernetes</text>
+<text x="98" y="396" class="s">nodes, apps, certificates</text>
+<rect x="306" y="354" width="42" height="24" rx="12" fill="#243147"/>
+<text x="327.0" y="370.5" class="p" text-anchor="middle">API</text>
+<rect x="40" y="428" width="320" height="72" rx="14" fill="#8b99ae" fill-opacity=".09" stroke="#8b99ae" stroke-opacity=".6" stroke-dasharray="6 5"/>
+<g transform="translate(58 452)" stroke="#8b99ae" class="i"><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 13h.01M11 13h.01M15 13h2M12 9V4M7 20h10"/></g>
+<text x="98" y="459" class="t">Cable modem</text>
+<text x="98" y="482" class="s">signal of the line</text>
+<rect x="298" y="440" width="50" height="24" rx="12" fill="#243147"/>
+<text x="323.0" y="456.5" class="p" text-anchor="middle">HTTP</text>
+<rect x="40" y="514" width="320" height="72" rx="14" fill="#8b99ae" fill-opacity=".09" stroke="#8b99ae" stroke-opacity=".6" stroke-dasharray="6 5"/>
+<g transform="translate(58 538)" stroke="#8b99ae" class="i"><path d="M12 2 4 5v6c0 5 3.4 9 8 11 4.6-2 8-6 8-11V5z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></g>
+<text x="98" y="545" class="t">AdGuard Home</text>
+<text x="98" y="568" class="s">DNS queries per device</text>
+<rect x="298" y="526" width="50" height="24" rx="12" fill="#243147"/>
+<text x="323.0" y="542.5" class="p" text-anchor="middle">HTTP</text>
+<rect x="40" y="600" width="320" height="72" rx="14" fill="#8b99ae" fill-opacity=".09" stroke="#8b99ae" stroke-opacity=".6" stroke-dasharray="6 5"/>
+<g transform="translate(58 624)" stroke="#8b99ae" class="i"><rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M3 9.3h18M3 14.6h18M9 4v5.3M15 9.3v5.3M9 14.6V20"/></g>
+<text x="98" y="631" class="t">Server firewall</text>
+<text x="98" y="654" class="s">iptables rules, counters</text>
+<rect x="306" y="612" width="42" height="24" rx="12" fill="#243147"/>
+<text x="327.0" y="628.5" class="p" text-anchor="middle">SSH</text>
+<rect x="480" y="112" width="340" height="588" rx="20" fill="#1b2638" fill-opacity=".55" stroke="url(#n)" stroke-width="2"/>
+<text x="500" y="148" class="t">nettopo</text>
+<text x="800" y="148" class="s" text-anchor="end">one Python file</text>
+<rect x="500" y="186" width="300" height="106" rx="14" fill="#5aa9ff" fill-opacity=".09" stroke="#5aa9ff" stroke-opacity=".6"/>
+<text x="520" y="218" class="t">Collector</text>
+<text x="520" y="243" class="s">asks every source in the back-</text>
+<text x="520" y="264" class="s">ground, keeps the last answer</text>
+<rect x="500" y="340" width="300" height="106" rx="14" fill="#3ecf8e" fill-opacity=".09" stroke="#3ecf8e" stroke-opacity=".6"/>
+<text x="520" y="372" class="t">Live map</text>
+<text x="520" y="397" class="s">one list of devices and links,</text>
+<text x="520" y="418" class="s">new devices get a NEW label</text>
+<rect x="500" y="512" width="300" height="122" rx="14" fill="#3ecf8e" fill-opacity=".09" stroke="#3ecf8e" stroke-opacity=".6"/>
+<text x="520" y="544" class="t">Only when you open it</text>
+<text x="520" y="569" class="s">router sessions, DNS queries,</text>
+<text x="520" y="590" class="s">firewall rules, and a port scan</text>
+<text x="520" y="611" class="s">when you ask for it</text>
+<text x="650" y="676" class="s" text-anchor="middle">Your settings: topology.json</text>
+<rect x="940" y="130" width="220" height="92" rx="14" fill="#f5b942" fill-opacity=".09" stroke="#f5b942" stroke-opacity=".6"/>
+<g transform="translate(958 150)" stroke="#f5b942" class="i"><path d="M4 4v16h16"/><path d="m7.5 15 3.5-5 3.5 3 5-7"/></g>
+<text x="994" y="168" class="t">Grafana</text>
+<text x="958" y="202" class="s">Prometheus metrics</text>
+<rect x="940" y="262" width="220" height="372" rx="14" fill="#3ecf8e" fill-opacity=".09" stroke="#3ecf8e" stroke-opacity=".6"/>
+<g transform="translate(958 282)" stroke="#3ecf8e" class="i"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></g>
+<text x="994" y="300" class="t">Your browser</text>
+<text x="958" y="332" class="s">computer or phone</text>
+<rect x="958" y="356" width="184" height="38" rx="10" fill="#243147"/>
+<text x="1050" y="380.5" class="p" text-anchor="middle" style="font-size:15px">Map</text>
+<rect x="958" y="406" width="184" height="38" rx="10" fill="#243147"/>
+<text x="1050" y="430.5" class="p" text-anchor="middle" style="font-size:15px">Trace</text>
+<rect x="958" y="456" width="184" height="38" rx="10" fill="#243147"/>
+<text x="1050" y="480.5" class="p" text-anchor="middle" style="font-size:15px">Networks</text>
+<rect x="958" y="506" width="184" height="38" rx="10" fill="#243147"/>
+<text x="1050" y="530.5" class="p" text-anchor="middle" style="font-size:15px">Wi-Fi</text>
+<rect x="958" y="556" width="184" height="38" rx="10" fill="#243147"/>
+<text x="1050" y="580.5" class="p" text-anchor="middle" style="font-size:15px">Firewall</text>
+<text x="870" y="390" class="p" text-anchor="middle">live</text>
+<text x="870" y="560" class="p" text-anchor="middle">on click</text>
+<text x="1050" y="672" class="s" text-anchor="middle">No login of its own:</text>
+<text x="1050" y="693" class="s" text-anchor="middle">keep it on your LAN or VPN</text>
+</svg>

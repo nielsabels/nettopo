@@ -1,0 +1,10 @@
+name: Idea
+description: Something you would like nettopo to do
+labels: [enhancement]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What do you want to see or do?
+    validations:
+      required: true

@@ -1,0 +1,6 @@
+.git/
+*.tgz
+my-values.yaml
+nettopo_rsa*
+known_hosts*
+router_password

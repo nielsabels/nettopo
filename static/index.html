@@ -1,0 +1,963 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0d1016"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="nettopo">
+<link rel="manifest" href="manifest.webmanifest" crossorigin="use-credentials"><link rel="icon" type="image/svg+xml" href="logo.svg"><link rel="alternate icon" type="image/png" href="pwa-192.png"><link rel="apple-touch-icon" href="pwa-180.png">
+<title>nettopo — live network topology</title>
+<style>
+:root{--bg:#0d1016;--panel:#161a22;--line:#272e3b;--fg:#e2e7ef;--mut:#8590a3;--ok:#3ecf8e;--warn:#f5b942;--bad:#f0616d;--acc:#5aa9ff;--k8s:#326ce5}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:13px/1.4 system-ui,sans-serif;overflow:hidden}
+#c{position:absolute;inset:0;cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}#c.drag{cursor:grabbing}
+header{position:absolute;top:0;left:0;right:0;display:flex;gap:14px;align-items:center;padding:8px 14px;background:linear-gradient(var(--bg) 60%,transparent);pointer-events:none;z-index:2}
+header *{pointer-events:auto}h1{font-size:15px;margin:0 6px 0 0;font-weight:650;letter-spacing:.3px;display:flex;gap:7px;align-items:center}h1 b{color:var(--acc)}
+label{display:flex;gap:5px;align-items:center;color:var(--mut);cursor:pointer;user-select:none}
+input[type=search]{background:var(--panel);border:1px solid var(--line);color:var(--fg);border-radius:6px;padding:4px 8px;width:180px}
+button{background:var(--panel);border:1px solid var(--line);color:var(--fg);border-radius:6px;padding:4px 10px;cursor:pointer}button:hover{border-color:#3a4456}
+#live{margin-left:auto;display:flex;gap:6px;align-items:center;color:var(--mut)}#dot{width:8px;height:8px;border-radius:50%;background:var(--bad)}
+#panel{position:absolute;top:48px;right:12px;width:340px;max-height:calc(100% - 60px);flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:12px;display:none;box-shadow:0 10px 40px #000a;z-index:3}
+#panel.wide{width:min(640px,55vw)}#panel .tabs{display:flex;gap:4px;margin:4px 0 10px;border-bottom:1px solid var(--line)}#panel .tabs button{background:none;border:0;border-bottom:2px solid transparent;border-radius:0;font:inherit;font-weight:500;padding:5px 10px;color:var(--mut)}#panel .tabs button.on{color:var(--fg);border-color:var(--acc)}
+#panel .dt td{font-size:11.5px;padding:2px 5px 2px 0;white-space:nowrap}#panel .dt td:first-child{width:auto;color:var(--fg)}#panel .dt .m{color:var(--mut)}
+#panel h2{margin:0 0 2px;font-size:16px;display:flex;align-items:center;gap:8px}#panel h2 canvas{flex:none}
+#panel .sub{color:var(--mut);margin-bottom:10px}#panel h3{font-size:12px;color:var(--mut);margin:14px 0 4px;text-transform:uppercase;letter-spacing:.6px}
+#panel table{width:100%;border-collapse:collapse}#panel td{padding:3px 0;border-bottom:1px solid #20262f;vertical-align:top;word-break:break-word}#panel td:first-child{color:var(--mut);width:38%}
+#panel .dt tr.blk td{color:var(--bad);background:#f0616d1f}#panel .dt tr.blk td:first-child{font-weight:600;box-shadow:inset 3px 0 var(--bad);padding-left:8px}
+#pbody{overflow:auto;padding:0 16px 16px;flex:1 1 auto;min-height:0}#pgrip{position:relative;flex:none;height:26px;border-radius:12px;cursor:grab;touch-action:none;user-select:none;z-index:2}
+#pgrip:before{content:'';position:absolute;left:50%;top:9px;width:44px;height:8px;margin-left:-22px;background:radial-gradient(circle,#6f7a8c 1.4px,transparent 1.6px) 0 0/7.3px 4px}
+#panel h2,#panel .sub{cursor:grab}#devtab .hd{cursor:grab;touch-action:none;user-select:none}#devtab .sc{padding:0 7px;font-size:11px;line-height:17px}
+.win.drag{will-change:transform}.win.drag,.win.drag *{cursor:grabbing!important;user-select:none}
+#panel .x{position:absolute;top:2px;right:10px;cursor:pointer;background:none;border:0;color:var(--mut);font-size:18px}
+#panel .pods td{font-size:12px;padding:2px 4px 2px 0}#panel .pods td:first-child{color:var(--fg);width:auto}
+.bar{height:8px;border-radius:4px;background:#262c38;overflow:hidden;margin-top:3px}.bar i{display:block;height:100%}
+canvas.spark{width:100%;height:50px;margin-top:6px;background:#10141a;border-radius:6px}
+#legend{position:absolute;left:12px;bottom:12px;background:#161a22e6;border:1px solid var(--line);border-radius:10px;padding:0;color:var(--mut);line-height:1.8;z-index:2;display:flex;flex-direction:column;max-height:calc(100% - 60px)}#legHead{padding:8px 12px 4px;cursor:grab;touch-action:none;user-select:none;flex:none}#legSc{padding:0 12px 10px;overflow:auto;min-height:0}#legend.sized #oslist{max-width:none}
+#legend .ln{display:inline-block;width:24px;height:0;border-top:2px solid;vertical-align:middle;margin-right:6px}
+#oslist{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;max-width:300px}
+.chip{display:flex;align-items:center;gap:4px;padding:1px 7px 1px 3px;border:1px solid var(--line);border-radius:12px;cursor:pointer;color:var(--fg);font-size:12px}
+.chip.off{opacity:.35}.chip canvas{width:18px;height:18px}
+.badge{font-size:11px;padding:1px 7px;border-radius:9px;background:#262c38;color:var(--mut);margin-left:4px}
+.st-up{color:var(--ok)}.st-down{color:var(--bad)}.st-degraded,.st-idle{color:var(--warn)}
+a{color:var(--acc)}
+header>label,header button{white-space:nowrap;flex:none}header #q{flex:0 1 180px;min-width:90px}header #live{min-width:0;flex:0 1 auto}#status{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#dot{flex:none}body.nomap header>label,body.nomap #fit,body.nomap #relayout{display:none}#views{flex:none;display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}#views button{border:0;border-radius:0;padding:4px 12px;white-space:nowrap}#views button.on{background:#24344d;color:#fff}
+#netview,#wifiview,#fwview{position:absolute;inset:44px 0 0 0;overflow:auto;padding:18px 22px 40px;display:none;z-index:1;background:var(--bg)}
+.nv-row{display:flex;gap:16px;align-items:stretch;flex-wrap:wrap}.nv-card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-width:220px}
+.nv-card h4{margin:0 0 6px;font-size:13px}.nv-card .k{color:var(--mut);font-size:11px;text-transform:uppercase;letter-spacing:.5px;margin-top:8px}
+.nv-arrow{align-self:center;color:var(--mut);font-size:20px}.nv-chip{display:inline-block;border:1px solid var(--line);border-radius:8px;padding:5px 8px;margin:3px 4px 3px 0;font-size:12px;vertical-align:top}
+.nv-chip b{font-weight:600}.nv-chip .m{color:var(--mut);font-size:11px}.nv-seg{border:1px dashed #5aa9ff88;border-radius:14px;padding:12px;margin-top:14px;background:#5aa9ff08}
+.nv-seg>h3{margin:0 0 8px;font-size:14px;color:#9cc9ff}.nv-k8s{border-color:#326ce5aa;background:#326ce50d}.nv-k8s>h3{color:#9db7f5}.nv-vpn{border-color:#e879f9aa;background:#e879f90a}.nv-vpn>h3{color:#f0abfc}
+#fwbar{display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+#fwview table{width:100%;border-collapse:collapse;font-size:12px}#fwview td,#fwview th{padding:3px 8px 3px 0;text-align:left;border-bottom:1px solid #20262f;vertical-align:top}#fwview th{color:var(--mut);font-weight:500}
+#fwview .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}#fwview .m{color:var(--mut)}#fwview .brk{word-break:break-word}#fwview tr.live td{background:#5aa9ff14}#fwview tr.dropl td{background:#f0616d1f}
+#fwview a{color:var(--acc);cursor:pointer;text-decoration:none}#fwview pre{white-space:pre-wrap;word-break:break-all;background:#0b0e13;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:11.5px;user-select:all}
+.nv-note{color:var(--mut);font-size:12px;margin:4px 0}.warnc{color:var(--warn)}.okc{color:var(--ok)}.badc{color:var(--bad)}
+#panel .trace li{margin:0 0 8px 0;list-style:none;padding-left:18px;position:relative}#panel .trace li:before{content:'';position:absolute;left:3px;top:5px;width:8px;height:8px;border-radius:50%;background:var(--c)}
+#panel .trace li:after{content:'';position:absolute;left:6.5px;top:15px;bottom:-9px;width:1px;background:#3a4456}#panel .trace li:last-child:after{display:none}#panel .trace{padding:0;margin:8px 0}
+#panel .trto{display:flex;gap:8px;align-items:center;margin-bottom:8px;color:var(--mut)}#panel .trto select{flex:1;min-width:0}#panel .trace .t{font-weight:600}#panel .trace .d{color:var(--mut);font-size:12px}
+select{background:var(--panel);border:1px solid var(--line);color:var(--fg);border-radius:6px;padding:4px 6px;max-width:100%}
+#devtab{position:absolute;right:12px;bottom:12px;width:min(760px,60vw);max-height:46vh;display:flex;flex-direction:column;background:#161a22f0;border:1px solid var(--line);border-radius:10px;z-index:2;box-shadow:0 8px 30px #0008}
+#devtab.folded{width:auto}#devtab .hd{white-space:nowrap;display:flex;gap:10px;align-items:center;padding:8px 12px;cursor:pointer;font-weight:600}#devtab .hd span{color:var(--mut);font-weight:400}
+#devtab .bd{overflow:auto;flex:1 1 auto;min-height:0}#devtab table{width:100%;border-collapse:collapse;font-size:12px}
+#devtab th{position:sticky;top:0;background:#1b2029;text-align:left;color:var(--mut);font-weight:500;padding:4px 6px;cursor:pointer;white-space:nowrap}
+#devtab td{padding:3px 6px;font-size:11.5px;border-top:1px solid #20262f;white-space:nowrap;max-width:170px;overflow:hidden;text-overflow:ellipsis}
+#devtab tr.row:hover td{background:#1f2530;cursor:pointer}#devtab tr.sel td{background:#22324a}
+.newb{display:inline-block;font-size:9px;font-weight:700;padding:0 5px;border-radius:7px;background:#f5b942;color:#111;margin-left:5px;vertical-align:1px}
+.sd{display:inline-block;width:8px;height:8px;border-radius:50%}
+.win.front{z-index:4!important}body.nomap .win{display:none!important}.rz{position:absolute;z-index:4;touch-action:none}.rz-n,.rz-s{left:10px;right:10px;height:7px;cursor:ns-resize}.rz-e,.rz-w{top:10px;bottom:10px;width:7px;cursor:ew-resize}
+.rz-n{top:-3px}.rz-s{bottom:-3px}.rz-e{right:-3px}.rz-w{left:-3px}.rz-nw,.rz-ne,.rz-sw,.rz-se{width:14px;height:14px}
+.rz-nw{left:-3px;top:-3px;cursor:nwse-resize}.rz-ne{right:-3px;top:-3px;cursor:nesw-resize}.rz-sw{left:-3px;bottom:-3px;cursor:nesw-resize}.rz-se{right:-1px;bottom:-1px;cursor:nwse-resize}
+.rz-se:after{content:'';position:absolute;right:4px;bottom:4px;width:7px;height:7px;border:solid #6f7a8c;border-width:0 2px 2px 0;border-radius:0 0 3px 0}
+@media (pointer:coarse){.rz-se{width:30px;height:30px}}
+.scx{overflow-x:auto}#menuB,#instB{display:none}#status a{white-space:nowrap}
+/* narrower windows: the switches get a row of their own, so nothing falls off the side */
+@media (max-width:1679px){
+header{flex-wrap:wrap;row-gap:3px;background:linear-gradient(var(--bg) 75%,transparent)}header::after{content:'';order:1;flex-basis:100%}header>label{order:2}
+header #q{flex:1 1 80px;min-width:80px;max-width:180px}header #live{flex:4 1 40px;justify-content:flex-end}
+body.nomap header::after{display:none}#panel{top:76px;max-height:calc(100% - 88px)}
+}
+/* phone: bottom tabs, windows become bottom sheets (keep in sync with `phone` in the script) */
+@media (max-width:760px),(max-height:480px) and (pointer:coarse){
+header::after{display:none}header #q{max-width:none}
+:root{--top:calc(46px + env(safe-area-inset-top));--nav:calc(52px + env(safe-area-inset-bottom))}
+header{z-index:5;flex-wrap:wrap;gap:8px 12px;padding:calc(7px + env(safe-area-inset-top)) 10px 7px;background:var(--bg)}
+header button{min-height:32px}#menuB{display:block;order:3}header #fit{order:2}header #live{order:1;flex:1 1 0;justify-content:flex-end}header #instB{order:2}
+header>label,header #q,header #relayout{display:none}
+body.menu:not(.nomap) header>label{display:flex;order:5;min-height:34px;flex:0 0 calc(50% - 6px);color:var(--fg)}body.menu:not(.nomap) header #q{display:block;order:4;flex:1 1 100%;font-size:16px;padding:8px}body.menu:not(.nomap) header #relayout{display:block;order:6}
+body.nomap #menuB{display:none}input[type=checkbox]{width:18px;height:18px}
+header #views{position:fixed;left:0;right:0;bottom:0;height:var(--nav);padding-bottom:env(safe-area-inset-bottom);display:flex;border-width:1px 0 0;border-radius:0;background:var(--panel)}
+header #views button{flex:1 1 0;padding:0 4px;font-size:14px}
+#netview,#wifiview,#fwview{inset:var(--top) 0 var(--nav) 0;padding:12px 12px 24px;-webkit-overflow-scrolling:touch}
+#netview .scx>svg{width:960px;max-width:none!important}#wifiview .scx>svg{width:760px}#wifiview .scx>table,#fwbody>*{min-width:720px}#fwbody{overflow-x:auto}
+.nv-row{flex-direction:column}.nv-arrow{transform:rotate(90deg)}
+.rz{display:none}
+#panel,#panel.wide,#devtab{left:0;right:0;top:auto;bottom:var(--nav);width:auto;max-height:calc(100% - var(--top) - var(--nav));border-radius:14px 14px 0 0;border-width:1px 0 0}
+#panel{height:52%}#devtab{max-height:55%}#pgrip{height:34px}#pgrip:before{top:13px}#panel .x{width:44px;height:34px;top:0;right:4px;font-size:22px}
+#panel h2,#panel .sub{cursor:auto}#panel .tabs{overflow-x:auto}#panel .tabs button{white-space:nowrap;padding:9px 10px}
+#panel .trto select{font-size:16px;min-height:44px}#devtab .hd{padding:12px 14px}#devHint{display:none}#devtab td{padding:9px 6px}#devtab .sc{line-height:24px;padding:0 10px}
+#legend{display:none!important}body.menu:not(.nomap) #legend{display:flex!important;left:8px;right:8px;bottom:calc(var(--nav) + 52px);max-height:32%}#oslist{max-width:none}
+}
+</style></head><body>
+<canvas id="c"></canvas>
+<header>
+  <h1><img src="logo.svg" alt="" width="26" height="26"><span><b>net</b>topo</span></h1>
+  <span id="views"><button data-v="map" class="on">Map</button><button data-v="net">Networks</button><button data-v="wifi">Wi-Fi</button><button data-v="fw" style="display:none">Firewall</button></span>
+  <label><input type="checkbox" id="motion" checked> animations</label>
+  <label><input type="checkbox" id="anim" checked> packets</label>
+  <label><input type="checkbox" id="labels" checked> link labels</label>
+  <label><input type="checkbox" id="hideDown"> hide offline</label>
+  <label><input type="checkbox" id="showK8s" checked> kubernetes</label>
+  <label title="devices in a row under the router they are connected to"><input type="checkbox" id="fan"> fan-out</label>
+  <input type="search" id="q" placeholder="find host / ip / mac / ns…">
+  <button id="instB">install</button><button id="menuB" aria-label="map options">☰</button><button id="fit">fit</button><button id="relayout">re-layout</button>
+  <div id="live"><span id="dot"></span><span id="status">connecting…</span></div>
+</header>
+<div id="netview"></div><div id="wifiview" class="nvw"></div>
+<div id="fwview"><div id="fwbar"></div><div id="fwbody"></div></div>
+<div id="devtab"><div class="hd" id="devHd">▾ Devices <span id="devCount"></span><span id="devHint" style="margin-left:auto;font-size:11px">drag to move · edges resize · click to collapse</span></div><div class="bd" id="devBd"><table><thead><tr>
+<th data-k="status"></th><th data-k="label">Name</th><th data-k="ip">IP</th><th data-k="os">OS</th><th data-k="ap">Connected to</th><th data-k="ssid">SSID</th><th data-k="sig">Signal</th><th data-k="lat">Latency</th><th data-k="first">First seen</th><th></th></tr></thead><tbody id="devBody"></tbody></table></div></div>
+<div id="panel"><div id="pgrip" title="drag to move · edges resize · double-click to put back"><button class="x" onclick="select(null)">×</button></div><div id="pbody"></div></div>
+<div id="legend"><div id="legHead" title="drag to move · edges resize · click to fold" style="color:var(--fg);font-weight:600">legend ▾</div><div id="legSc"><div id="legBody">
+  <div><span class="ln" style="border-color:#7d8aa0"></span>wired &nbsp; <span class="ln" style="border-color:var(--ok);border-top-style:dashed"></span>wireless (colour = signal)</div>
+  <div><span class="ln" style="border-color:#b48cff;border-top-width:3px"></span>WAN &nbsp; <span class="ln" style="border-color:#e879f9;border-top-style:dotted;border-top-width:3px"></span>host runs k8s &nbsp; <span class="ln" style="border-color:var(--k8s)"></span>k8s</div>
+  <div><span class="ln" style="border-color:#6d7a90;border-top-style:dotted;border-top-width:1px"></span>known to router, not associated now</div>
+  <div>dots: <span style="color:#5aa9ff">●</span> download <span style="color:#ffb86b">●</span> upload</div>
+  <div>drag a device, or the title bar of a box, to move it (touch: hold it first)</div>
+  </div><div id="oslist"></div></div>
+</div>
+<script src="brands.js"></script>
+<script>
+const cv=document.getElementById('c'),ctx=cv.getContext('2d'),$=id=>document.getElementById(id);
+let MODEM=null,WIFI=null,STATE_NET={},features={},panelTab='overview',detail={},detailTimer=null,showUdp=false,nodes=new Map(),links=new Map(),zoneNames={},selected=null,hover=null,demo=false,osOff=new Set();
+let view={x:0,y:0,k:1},W=0,H=0,DPR=Math.min(2,window.devicePixelRatio||1);
+const phone=matchMedia('(max-width:760px),(max-height:480px) and (pointer:coarse)');
+$('fan').checked=localStorage.getItem('nettopo-fan')==='1';
+const posKey=()=>$('fan').checked?'nettopo-pos3-fan':'nettopo-pos3',loadPos=()=>JSON.parse(localStorage.getItem(posKey())||'{}');const loadZones=()=>({lan:[0,0],k8s:[0,0],...JSON.parse(localStorage.getItem(posKey()+'-zones')||'{}')});let saved=loadPos();const hist=new Map();
+function resize(){W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;cv.style.width=W+'px';cv.style.height=H+'px'}
+addEventListener('resize',resize);resize();
+
+// ================= icons (drawn in a 24x24 box centred at 0,0) =================
+const OS_COL={linux:'#f5c542',windows:'#3aa0f3',macos:'#d6dbe3',ios:'#d6dbe3',android:'#3ddc84',router:'#5aa9ff',k8s:'#326ce5',unknown:'#8590a3'};
+const OS_NAME={linux:'Linux',windows:'Windows',macos:'macOS',ios:'iOS',android:'Android',router:'Network',k8s:'Kubernetes',unknown:'Unknown'};
+const P=s=>new Path2D(s);
+const APPLE=P('M16.4 12.6c0-2.3 1.9-3.4 2-3.5-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.1-2.8.9-3.5.9-.7 0-1.8-.9-3-.8-1.5 0-3 .9-3.8 2.3-1.6 2.8-.4 7 1.2 9.3.8 1.1 1.7 2.4 2.9 2.3 1.2 0 1.6-.7 3-.7s1.8.7 3 .7c1.3 0 2.1-1.1 2.8-2.3.9-1.3 1.3-2.6 1.3-2.6s-2.5-1-2.5-3.8zM14.1 5.8c.6-.8 1.1-1.8 1-2.8-.9 0-2 .6-2.7 1.4-.6.7-1.1 1.7-1 2.7 1 .1 2-.5 2.7-1.3z');
+const WIN=P('M3 5.2 10.5 4.2v7.1H3zM11.5 4.1 21 2.8v8.5h-9.5zM3 12.3h7.5v7.2L3 18.5zM11.5 12.3H21v8.6l-9.5-1.3z');
+function icon(g,os,s){ // s = pixel size
+  g.save();g.scale(s/24,s/24);
+  switch(os){
+    case 'windows':g.translate(-12,-12);g.fillStyle=OS_COL.windows;g.fill(WIN);break;
+    case 'macos':case 'ios':g.translate(-12,-12.5);g.fillStyle=OS_COL.macos;g.fill(APPLE);break;
+    case 'linux':{ // tux
+      g.fillStyle='#111';g.beginPath();g.ellipse(0,1.5,7,9.5,0,0,7);g.fill();
+      g.fillStyle='#f3f3f3';g.beginPath();g.ellipse(0,4,4.6,6.5,0,0,7);g.fill();
+      g.beginPath();g.ellipse(-1.9,-4.6,1.5,1.9,0,0,7);g.ellipse(1.9,-4.6,1.5,1.9,0,0,7);g.fill();
+      g.fillStyle='#111';g.beginPath();g.arc(-1.6,-4.3,.7,0,7);g.arc(1.6,-4.3,.7,0,7);g.fill();
+      g.fillStyle='#f5b000';g.beginPath();g.moveTo(-2,-2.6);g.lineTo(2,-2.6);g.lineTo(0,-.6);g.fill();
+      g.beginPath();g.ellipse(-3.6,10.6,3.2,1.5,0,0,7);g.ellipse(3.6,10.6,3.2,1.5,0,0,7);g.fill();break}
+    case 'android':{g.fillStyle=OS_COL.android;g.translate(0,1);
+      g.beginPath();g.arc(0,-2,7,Math.PI,0);g.fill();g.fillRect(-7,-1,14,9);g.beginPath();g.roundRect(-7,-1,14,10,[0,0,2.5,2.5]);g.fill();
+      g.fillRect(-9.5,-1,2,7);g.fillRect(7.5,-1,2,7);g.fillRect(-4,8,2.4,4);g.fillRect(1.6,8,2.4,4);
+      g.strokeStyle=OS_COL.android;g.lineWidth=1;g.beginPath();g.moveTo(-4,-8);g.lineTo(-5.5,-10.5);g.moveTo(4,-8);g.lineTo(5.5,-10.5);g.stroke();
+      g.fillStyle='#10141a';g.beginPath();g.arc(-2.8,-5,1,0,7);g.arc(2.8,-5,1,0,7);g.fill();break}
+    case 'k8s':{g.strokeStyle='#fff';g.fillStyle=OS_COL.k8s;g.lineWidth=1.6;g.beginPath();
+      for(let i=0;i<7;i++){const a=-Math.PI/2+i*2*Math.PI/7;g.lineTo(Math.cos(a)*11,Math.sin(a)*11)}g.closePath();g.fill();
+      g.beginPath();g.arc(0,0,5,0,7);g.stroke();
+      for(let i=0;i<7;i++){const a=-Math.PI/2+i*2*Math.PI/7;g.moveTo(Math.cos(a)*1.5,Math.sin(a)*1.5);g.lineTo(Math.cos(a)*8,Math.sin(a)*8)}g.stroke();break}
+    case 'router':{g.strokeStyle=OS_COL.router;g.fillStyle=OS_COL.router;g.lineWidth=1.8;
+      g.beginPath();g.roundRect(-10,2,20,7,2);g.stroke();g.beginPath();g.arc(-5.5,5.5,1.1,0,7);g.arc(-1.5,5.5,1.1,0,7);g.fill();
+      g.beginPath();g.moveTo(6,2);g.lineTo(8,-9);g.moveTo(-6,2);g.lineTo(-8,-9);g.stroke();
+      g.beginPath();g.arc(0,-3,3,Math.PI*1.2,Math.PI*1.8);g.stroke();g.beginPath();g.arc(0,-3,6,Math.PI*1.25,Math.PI*1.75);g.stroke();break}
+    default:g.fillStyle=OS_COL.unknown;g.font='bold 15px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText('?',0,1);
+  }
+  g.restore();
+}
+// brand marks (BRANDS, static/brands.js): a wordmark fills only a thin strip of its 24x24 box, so fit what is really drawn
+const BRAND_ART={};
+function brandArt(b){
+  if(!BRAND_ART[b]){const el=t=>document.createElementNS('http://www.w3.org/2000/svg',t),svg=el('svg'),p=el('path');
+    svg.style.cssText='position:absolute;width:0;height:0';p.setAttribute('d',BRANDS[b]);svg.append(p);document.body.append(svg);
+    BRAND_ART[b]={path:P(BRANDS[b]),box:p.getBBox()};svg.remove()}
+  return BRAND_ART[b]}
+// a device shows the mark of its brand instead of its OS icon; Apple and Windows devices keep theirs
+function devIcon(g,d,s,wide=1.25){
+  const os=d.os||'unknown';
+  if(!Object.hasOwn(BRANDS,d.brand)||['ios','macos','windows'].includes(os))return icon(g,os,s);
+  const{path,box}=brandArt(d.brand),k=s/Math.max(box.width/wide,box.height);
+  g.save();g.scale(k,k);g.translate(-box.x-box.width/2,-box.y-box.height/2);g.fillStyle=OS_COL.macos;g.fill(path);g.restore()}
+// small device-type glyphs (line art, 14px box)
+function typeGlyph(g,t,col){g.save();g.strokeStyle=col;g.fillStyle=col;g.lineWidth=1.4;g.beginPath();
+  switch(t){
+    case 'laptop':g.rect(-5,-4,10,6);g.moveTo(-7,3.5);g.lineTo(7,3.5);break;
+    case 'desktop':g.rect(-6,-5,12,8);g.moveTo(0,3);g.lineTo(0,5);g.moveTo(-3,5.5);g.lineTo(3,5.5);break;
+    case 'phone':g.roundRect(-3.5,-6,7,12,1.5);g.moveTo(-1,4);g.lineTo(1,4);break;
+    case 'tablet':g.roundRect(-5,-6,10,12,1.5);break;
+    case 'tv':g.rect(-7,-5,14,9);g.moveTo(-3,6);g.lineTo(3,6);break;
+    case 'printer':g.rect(-6,-2,12,6);g.rect(-4,-6,8,4);g.rect(-4,2,8,4);break;
+    case 'server':case 'k8s-node':g.rect(-5,-6,10,5);g.rect(-5,1,10,5);g.moveTo(-3,-3.5);g.lineTo(-2,-3.5);g.moveTo(-3,3.5);g.lineTo(-2,3.5);break;
+    case 'nas':g.rect(-5,-6,10,12);for(const y of[-3,0,3]){g.moveTo(-3,y);g.lineTo(3,y)}break;
+    case 'console':g.roundRect(-7,-3.5,14,7,3.5);g.moveTo(-4,0);g.lineTo(-2,0);g.moveTo(-3,-1);g.lineTo(-3,1);break;
+    case 'iot':g.arc(0,0,5,0,7);g.moveTo(0,0);g.lineTo(0,-3);break;
+    case 'ap':g.arc(0,3,2,0,7);g.moveTo(-4,-1);g.arc(0,3,5.5,Math.PI*1.25,Math.PI*1.75);break;
+    case 'switch':g.rect(-7,-3,14,6);for(const x of[-4,-1,2,5]){g.moveTo(x,-1);g.lineTo(x,1)}break;
+    default:g.arc(0,0,2,0,7);
+  }g.stroke();g.restore()}
+
+// ================= data =================
+const sigColor=q=>q==null?'#7d8aa0':q>=65?'#3ecf8e':q>=40?'#f5b942':'#f0616d';
+const stCol=s=>s==='up'?'#3ecf8e':s==='down'?'#f0616d':s==='degraded'||s==='idle'?'#f5b942':'#8590a3';
+function fmtRate(b){if(b==null)return'–';const u=['B/s','KB/s','MB/s','GB/s'];let i=0;while(b>=1024&&i<3){b/=1024;i++}return b.toFixed(b<10&&i?1:0)+' '+u[i]}
+function push(id,v){const a=hist.get(id)||[];a.push(v);if(a.length>60)a.shift();hist.set(id,a)}
+const osOf=d=>d.os||'unknown';
+const ZX={lan:-480,k8s:560};
+function ingest(st){
+  demo=st.demo;zoneNames=st.zones||{};features=st.features||{};document.querySelector('#views [data-v=fw]').style.display=features.firewall?'':'none';STATE_NET=st.networks||{};WIFI=st.wifi_scan||null;MODEM=st.modem||null;if(curView==='wifi')renderWifi();const sn=new Set(),sl=new Set();
+  for(const n of st.nodes){sn.add(n.id);let o=nodes.get(n.id);
+    if(!o){const p=saved[n.id];const zx=ZX[n.zone]??0;o={x:p?p[0]:zx,y:p?p[1]:150,vx:0,vy:0,pinned:!!p};nodes.set(n.id,o)}
+    o.data=n;if(n.latency_ms!=null)push('n:'+n.id,n.latency_ms)}
+  for(const id of [...nodes.keys()])if(!sn.has(id))nodes.delete(id);
+  for(const l of st.links){sl.add(l.id);let o=links.get(l.id);if(!o){o={packets:[]};links.set(l.id,o)}
+    o.data=l;push('l:'+l.id,(l.rx_bps||0)+(l.tx_bps||0));if(l.signal_dbm!=null)push('s:'+l.id,l.signal_dbm)}
+  for(const id of [...links.keys()])if(!sl.has(id))links.delete(id);
+  const sig=[...nodes.keys()].sort().join()+'|'+[...links.values()].map(l=>l.data.id+l.data.kind).sort().join();if(sig!==ingest.sig){ingest.sig=sig;layoutDirty=true}
+  renderOsLegend();if(curView==='net')renderNet();if(selected&&!sheetDrag)renderPanel();
+}
+let es=null,esAt=0,esTry=null;
+function connect(){clearTimeout(esTry);es?.close();esAt=Date.now();es=new EventSource('api/stream');
+  es.onmessage=e=>{esAt=Date.now();ingest(JSON.parse(e.data));$('dot').style.background='var(--ok)';
+    const lan=[...nodes.values()].filter(n=>n.data.zone==='lan').length;
+    $('status').textContent=(demo?'demo · ':'live · ')+lan+' LAN devices · '+new Date().toLocaleTimeString()};
+  es.onerror=()=>{$('dot').style.background='var(--bad)';$('status').textContent='reconnecting…';
+    if(es.readyState===2){clearTimeout(esTry);esTry=setTimeout(async()=>{ // the browser gave up: login expired, or the server is away
+      const r=await fetch('api/topology',{redirect:'manual'}).catch(()=>null);
+      if(r&&(r.type==='opaqueredirect'||r.status===401))$('status').innerHTML='<a href="./">signed out · sign in</a>';else connect()},4000)}}}
+// a phone freezes the app in the background: start a fresh stream when it comes back
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-esAt>12000)connect()});
+connect();
+
+function renderOsLegend(){const c={};for(const n of nodes.values()){if(n.data.zone!=='lan')continue;const o=osOf(n.data);c[o]=(c[o]||0)+1}
+  const key=JSON.stringify(c)+[...osOff];if(renderOsLegend.k===key)return;renderOsLegend.k=key;
+  $('oslist').innerHTML='';for(const [o,v] of Object.entries(c).sort((a,b)=>b[1]-a[1])){
+    const el=document.createElement('span');el.className='chip'+(osOff.has(o)?' off':'');el.title='click to toggle';
+    const ic=document.createElement('canvas');ic.width=36;ic.height=36;const g=ic.getContext('2d');g.translate(18,18);icon(g,o,26);
+    el.append(ic,`${OS_NAME[o]||o} ${v}`);el.onclick=()=>{osOff.has(o)?osOff.delete(o):osOff.add(o);layoutDirty=true;renderOsLegend()};$('oslist').append(el)}}
+
+// ================= app logos (maker's own icon per ingress; files in ../icons, served at /icons/<name>.webp) =================
+// Keyed by first host label, then namespace, under the app's own name. Anything else gets the k8s icon.
+const APP_ICON={adguard:'adguard','adguard-home':'adguard',argocd:'argocd',authelia:'authelia',cyberchef:'cyberchef',dashy:'dashy',docsify:'docsify',
+  freshrss:'freshrss',gitea:'gitea',grafana:'grafana',harbor:'harbor',headlamp:'headlamp',hugo:'hugo','hugo-blog':'hugo',nettopo:'nettopo',
+  obsidian:'obsidian','obsidian-livesync':'obsidian',openvscode:'openvscode','openvscode-server':'openvscode',romm:'romm',roundcube:'roundcube',
+  tekton:'tekton','tekton-pipelines':'tekton',traefik:'traefik','uptime-kuma':'uptime-kuma',victoriametrics:'victoriametrics'};
+const LIGHT_TILE=new Set(['victoriametrics','headlamp','authelia','freshrss']); // logos too dark for this background
+const logoCache=new Map();
+function appLogo(d,onload){const has=k=>Object.hasOwn(APP_ICON,k)?APP_ICON[k]:null,name=has(d.host.split('.')[0])||has(d.namespace);if(!name)return null;
+  let im=logoCache.get(name);if(!im){im=new Image();im.src='icons/'+name+'.webp';im.logo=name;logoCache.set(name,im)}
+  if(im.complete&&im.naturalWidth)return im;
+  if(onload&&!im.complete)im.addEventListener('load',onload,{once:true});return null}
+function drawLogo(g,d,s,onload){ // centred at 0,0, s = pixel size
+  const im=appLogo(d,onload);if(!im){icon(g,'k8s',s);return}
+  if(LIGHT_TILE.has(im.logo)){g.fillStyle='#e8edf5';g.beginPath();g.roundRect(-s/2,-s/2,s,s,s*.22);g.fill();s*=.82}
+  g.imageSmoothingQuality='high';g.drawImage(im,-s/2,-s/2,s,s)}
+
+// ================= layout (structured, deterministic) =================
+const SIZE=d=>d.type==='internet'?24:d.type==='router'?28:d.type==='k8s-cluster'?28:d.type==='k8s-node'?24:d.type==='k8s-ns'?18:d.type==='k8s-ingress'?12:['ap','switch'].includes(d.type)?24:19;
+function visible(n){const d=n.data;if($('hideDown').checked&&d.status==='down')return false;if(!$('showK8s').checked&&d.zone==='k8s')return false;
+  if(d.zone==='lan'&&osOff.has(osOf(d)))return false;return true}
+const motion=()=>$('motion').checked;
+const L={SPINE:85,ROW:118,COLW:310,HEADY:330,BUSY:235,TRAYW:160};
+let zoneOff=loadZones(),lanX=[0,0];
+let geo=new Map(),dgeo=new Map(),upLink=new Map(),deco={heads:[],ssids:[],tray:null,nsPanel:null,ingPanel:null,trunks:[]},layoutDirty=true;
+['hideDown','showK8s'].forEach(id=>$(id).addEventListener('change',()=>{layoutDirty=true;setTimeout(fit,400)}));
+$('fan').addEventListener('change',()=>{localStorage.setItem('nettopo-fan',$('fan').checked?'1':'0');saved=loadPos();zoneOff=loadZones(); // dragged positions are kept per view
+  for(const n of nodes.values()){const q=saved[n.data.id];n.pinned=!!q;if(q)[n.x,n.y]=q}layoutDirty=true;setTimeout(fit,400)});
+const byLabel=(a,b)=>(a.data.status==='up'?0:1)-(b.data.status==='up'?0:1)||String(a.data.label).localeCompare(String(b.data.label));
+function layout(){
+  layoutDirty=false;geo=new Map();dgeo=new Map();upLink=new Map();deco={heads:[],ssids:[],tray:null,nsPanel:null,ingPanel:null,trunks:[]};
+  const V=[...nodes.values()].filter(visible),vis=new Set(V.map(n=>n.data.id)),kids=new Map();
+  for(const l of links.values()){const d=l.data;if(!vis.has(d.source)||!vis.has(d.target))continue;
+    if(['wired','wireless','seen','wan'].includes(d.kind)){(kids.get(d.source)||kids.set(d.source,[]).get(d.source)).push(l);upLink.set(d.target,l)}}
+  const N=id=>nodes.get(id),placed=new Set(),set=(n,x,y)=>{n.tx=x;n.ty=y;placed.add(n)};lanX=[0,0];
+  // ---- physical zone
+  const lan=V.filter(n=>n.data.zone==='lan');let lanMinX=0,lanMaxX=0;
+  const inet=lan.find(n=>n.data.type==='internet'),main=lan.find(n=>n.data.type==='router');
+  if(main){
+    {const wl=upLink.get(main.data.id),up=wl&&N(wl.data.source);
+     if(up&&up.data.type==='modem'){set(up,0,0);geo.set(wl.data.id,[[0,0],[0,140]]);if(inet){set(inet,0,-140);const w2=upLink.get(up.data.id);if(w2)geo.set(w2.data.id,[[0,-140],[0,0]])}}
+     else if(inet){set(inet,0,0);if(wl)geo.set(wl.data.id,[[0,0],[0,140]])}}
+    set(main,0,140);
+    // access points in a row under the main router; clients grouped per SSID across all mesh nodes
+    const isSeen=l=>l.data.kind==='seen',isInfra=n=>['ap','switch','router'].includes(n.data.type)||kids.has(n.data.id),tray=[],aps=[],leaves=[];
+    const walk=id=>{for(const l of kids.get(id)||[]){if(isSeen(l)){tray.push(l);continue}const n=N(l.data.target);if(isInfra(n)){aps.push(l);walk(n.data.id)}else leaves.push(l)}};walk(main.data.id);
+    let bottom=425;
+    if($('fan').checked){ // each router with its own devices in a row below it, straight lines
+      const CW=118,RH=132,PER=8,depth=new Map([[main.data.id,0]]),own=new Map([[main.data.id,[]]]);
+      for(const l of aps){depth.set(l.data.target,(depth.get(l.data.source)||0)+1);own.set(l.data.target,[])}
+      for(const l of leaves)own.get(l.data.source).push({l,n:N(l.data.target)});
+      const cols=aps.map(l=>l.data.target);cols.splice(Math.ceil(cols.length/2),0,main.data.id); // main router in the middle
+      const width=id=>{const c=own.get(id).length;return Math.max(id===main.data.id&&!c?0:210,Math.min(PER,c)*CW+(c>PER?CW/2:0)+50)};
+      let x=-cols.slice(0,cols.indexOf(main.data.id)).reduce((t,id)=>t+width(id),0)-width(main.data.id)/2;lanMinX=x;
+      const apY=id=>140+depth.get(id)*200,DY=apY(cols.reduce((a,b)=>depth.get(b)>depth.get(a)?b:a))+215,under=a=>[a.tx,a.ty+(a===main?76:86)]; // lines start below the router's text
+      for(const id of cols){const w=width(id);if(id!==main.data.id)set(N(id),x+w/2,apY(id));x+=w}lanMaxX=x;bottom=DY;
+      for(const l of aps){const b=N(l.data.target);geo.set(l.data.id,[under(N(l.data.source)),[b.tx,b.ty]])}
+      for(const [id,g] of own){const a=N(id);g.sort((p,q)=>String(p.n.data.ssid||'~').localeCompare(String(q.n.data.ssid||'~'))||byLabel(p.n,q.n));
+        g.forEach(({l,n},k)=>{const row=Math.floor(k/PER),inRow=Math.min(PER,g.length-row*PER),y=DY+row*RH;
+          set(n,a.tx+(k%PER-(inRow-1)/2)*CW+(g.length>PER?(row%2?CW/4:-CW/4):0),y);bottom=Math.max(bottom,y);
+          const line=[under(a),[n.tx,n.ty]];geo.set(l.data.id,line);dgeo.set(l.data.id,line)})}
+    }else{
+    const APY=255,BUS=350,HY=425,apw=260;
+    aps.forEach((l,i)=>{const n=N(l.data.target),x=(i-(aps.length-1)/2)*apw;set(n,x,APY);const src=N(l.data.source),sx=src.tx,sy=src.ty;
+      const g=[[sx,sy],[sx,(sy+APY)/2],[x,(sy+APY)/2],[x,APY]];geo.set(l.data.id,g);deco.trunks.push(g)});
+    const grp=new Map();for(const l of leaves){const n=N(l.data.target),k=l.data.kind==='wireless'&&n.data.ssid?n.data.ssid:(l.data.kind==='wireless'?'Wi-Fi (SSID unknown)':'');(grp.get(k)||grp.set(k,[]).get(k)).push({l,n})}
+    const keys=[...grp.keys()].sort((a,b)=>(a?0:1)-(b?0:1)||grp.get(b).length-grp.get(a).length||a.localeCompare(b));
+    const tot=keys.length*L.COLW;
+    const srcs=new Set(leaves.map(l=>l.data.source));
+    for(const id of srcs){const a=N(id);deco.trunks.push([[a.tx,a.ty],[a.tx,BUS]])}
+    keys.forEach((key,i)=>{const cx=-tot/2+L.COLW*(i+.5),g=grp.get(key).sort((a,b)=>(b.n.data.k8s_node?1:0)-(a.n.data.k8s_node?1:0)||byLabel(a.n,b.n));
+      lanMinX=Math.min(lanMinX,cx-L.COLW/2);lanMaxX=Math.max(lanMaxX,cx+L.COLW/2);
+      const bands=[...new Set(g.map(({l})=>l.data.band).filter(Boolean).map(b=>b.replace(/ #\d+/,'')))].join(' · '),nAp=new Set(g.map(({l})=>l.data.source)).size;
+      deco.ssids.push({x:cx,y:HY,label:key?ssidName(key):'wired',wired:!key,n:g.length,bands:(bands?bands+' · ':'')+nAp+' router'+(nAp>1?'s':'')});
+      let y=HY;g.forEach(({l,n},k)=>{if(k%2===0)y+=L.ROW*(k===0?.85:1);const side=k%2?1:-1,x=cx+side*L.SPINE;set(n,x,y);bottom=Math.max(bottom,y);
+        const a=N(l.data.source);geo.set(l.data.id,[[a.tx,a.ty],[a.tx,BUS],[cx,BUS],[cx,y],[x,y]]);dgeo.set(l.data.id,[[cx,y],[x,y]])});
+      deco.trunks.push([[cx,BUS],[cx,HY]],[[cx,HY],[cx,y]])});
+    const xs=[...[...srcs].map(id=>N(id).tx),...keys.map((k,i)=>-tot/2+L.COLW*(i+.5))];if(xs.length)deco.trunks.push([[Math.min(...xs),BUS],[Math.max(...xs),BUS]]);
+    for(const l of aps){const x=N(l.data.target).tx;lanMinX=Math.min(lanMinX,x-apw/2);lanMaxX=Math.max(lanMaxX,x+apw/2)}
+    }
+    if(tray.length){const per=Math.max(4,Math.floor((lanMaxX-lanMinX)/L.TRAYW)),ty=bottom+150,tn=tray.map(l=>N(l.data.target)).sort(byLabel);
+      tn.forEach((n,k)=>{const r=Math.floor(k/per),c=k%per,w=Math.min(per,tn.length)*L.TRAYW;set(n,-w/2+L.TRAYW*(c+.5),ty+r*L.ROW)});
+      deco.tray={y:ty-60,count:tn.length}}
+    // anything left unplaced in lan (orphans)
+    let ox=0;for(const n of lan)if(n.tx==null){set(n,lanMinX+ox,-120);ox+=L.TRAYW}
+  }
+  // ---- kubernetes zone
+  const k8=V.filter(n=>n.data.zone==='k8s');if(k8.length){
+    const ns=k8.filter(n=>n.data.type==='k8s-ns').sort((a,b)=>a.data.label.localeCompare(b.data.label)),kn=k8.filter(n=>n.data.type==='k8s-node'),cl=k8.find(n=>n.data.type==='k8s-cluster');
+    const per=6,cw=140,rw=100,w=per*cw,kx=lanMaxX+240+w/2;
+    if(cl)set(cl,kx,0);kn.forEach((n,i)=>set(n,kx+(i-(kn.length-1)/2)*220,140));
+    ns.forEach((n,k)=>set(n,kx-w/2+cw*(k%per+.5),330+rw*Math.floor(k/per)));
+    const ings=k8.filter(n=>n.data.type==='k8s-ingress').sort((a,b)=>(a.data.status==='up')-(b.data.status==='up')||a.data.host.localeCompare(b.data.host));
+    const ip=Math.max(1,Math.floor(w/(ING_W+14))),iw=ip*(ING_W+14),iy=330+rw*Math.ceil(ns.length/per)+120;
+    ings.forEach((n,k)=>set(n,kx-iw/2+(ING_W+14)*(k%ip+.5),iy+44*Math.floor(k/ip)));
+    const bad=ings.filter(n=>n.data.status==='down').length;
+    deco.ingPanel=ings.length?{x:kx-w/2-20,y:iy-70,w:w+40,h:44*Math.ceil(ings.length/ip)+80,label:`${ings.length} ingress hosts · ${bad?bad+' without valid HTTPS (red)':'all serve valid HTTPS'}`,bad}:null;
+    deco.nsPanel={x:kx-w/2-20,y:250,w:w+40,h:rw*Math.ceil(ns.length/per)+60,label:`${ns.length} namespaces · scheduled on ${kn.map(n=>n.data.label).join(', ')}`,from:kn.map(n=>[n.tx,n.ty])};
+    for(const l of links.values()){const d=l.data;if(d.kind!=='k8s')continue;const a=N(d.source),b=N(d.target);
+      if(b?.data.type==='k8s-ns')geo.set(d.id,null);else if(a&&b)geo.set(d.id,[[a.tx,a.ty],[b.tx,b.ty]])}
+  }
+  for(const l of links.values())if(l.data.kind==='seen')geo.set(l.data.id,null);
+  lanX=[lanMinX,lanMaxX];for(const z in zoneOff)shiftZone(z,...zoneOff[z],n=>{if(placed.has(n)){n.tx+=zoneOff[z][0];n.ty+=zoneOff[z][1]}});
+  hostLines()}
+// a box (home network, Kubernetes) and everything in it moves as one
+function shiftZone(z,dx,dy,each){const pts=new Set();
+  for(const n of nodes.values())if(n.data.zone===z)each(n);
+  for(const l of links.values()){const d=l.data;if(d.kind!=='hosts'&&(d.kind==='k8s'?'k8s':'lan')===z)for(const g of [geo.get(d.id),dgeo.get(d.id)])g?.forEach(p=>pts.add(p))} // a Set: lines share points
+  if(z==='k8s'){deco.nsPanel?.from.forEach(p=>pts.add(p));for(const p of [deco.nsPanel,deco.ingPanel])if(p){p.x+=dx;p.y+=dy}}
+  else{deco.trunks.forEach(t=>t.forEach(p=>pts.add(p)));for(const p of [...deco.ssids,...deco.heads]){p.x+=dx;p.y+=dy}if(deco.tray)deco.tray.y+=dy}
+  for(const p of pts){p[0]+=dx;p[1]+=dy}}
+// the line from a device to the cluster node it runs, around the outside of the home network
+function hostLines(){const o=zoneOff.lan[0];for(const {data:d} of links.values()){if(d.kind!=='hosts')continue;const a=nodes.get(d.source),b=nodes.get(d.target);if(a?.tx==null||b?.tx==null)continue;
+  const gx=b.tx>=o+(lanX[0]+lanX[1])/2?o+lanX[1]+130:o+lanX[0]-130;
+  geo.set(d.id,$('fan').checked?[[a.tx,a.ty+60],[a.tx,a.ty+74],[gx,a.ty+74],[gx,b.ty],[b.tx,b.ty]]:[[a.tx,a.ty],[gx,a.ty],[gx,b.ty],[b.tx,b.ty]])}}
+function moveZone(z,dx,dy){zoneOff[z]=[zoneOff[z][0]+dx,zoneOff[z][1]+dy];shiftZone(z,dx,dy,n=>{n.x+=dx;n.y+=dy;if(n.tx!=null){n.tx+=dx;n.ty+=dy}});hostLines()}
+const saveZones=()=>localStorage.setItem(posKey()+'-zones',JSON.stringify(zoneOff));
+// the title bar of a box; at least a finger or mouse pointer high, also when zoomed out
+function hitZone(wx,wy,touch){for(const z of ['k8s','lan']){const b=zoneBox(z),pad=(touch?14:4)/view.k;if(b&&wx>b.x0-pad&&wx<b.x1+pad&&wy>b.y0-pad&&wy<b.y0+Math.max(52,(touch?30:20)/view.k))return z}return null}
+function ptsOf(l,drawing){const g=drawing&&dgeo.has(l.data.id)?dgeo.get(l.data.id):geo.get(l.data.id);if(g===null)return null;const a=nodes.get(l.data.source),b=nodes.get(l.data.target);
+  if(!g||a.pinned||b.pinned||Math.hypot(a.x-a.tx,a.y-a.ty)>3||Math.hypot(b.x-b.tx,b.y-b.ty)>3)return [[a.x,a.y],[b.x,b.y]];return g}
+function along(pts,t){let tot=0;const seg=[];for(let i=1;i<pts.length;i++){const s=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);seg.push(s);tot+=s}
+  let d=t*tot;for(let i=0;i<seg.length;i++){if(d<=seg[i]||i===seg.length-1){const u=seg[i]?d/seg[i]:0;return[pts[i][0]+(pts[i+1][0]-pts[i][0])*u,pts[i][1]+(pts[i+1][1]-pts[i][1])*u]}d-=seg[i]}}
+function step(){if(layoutDirty)layout();const f=motion()?.16:1;
+  for(const n of nodes.values()){if(n.tx==null||n.pinned||(drag?.grab&&n===drag.node))continue;n.x+=(n.tx-n.x)*f;n.y+=(n.ty-n.y)*f}}
+
+// ================= packets =================
+function updatePackets(dt){const on=$('anim').checked&&motion();
+  for(const l of links.values()){if(!on||geo.get(l.data.id)===null){l.packets.length=0;continue}
+    const d=l.data;if(nodes.get(d.target)?.data.status==='down'){l.packets.length=0;continue}
+    for(const [dir,bps] of [[1,d.rx_bps||0],[-1,d.tx_bps||0]]){
+      const r=bps>0?Math.max(0,Math.log10(bps)-1.5)*1.1:0;l['a'+dir]=(l['a'+dir]||0)+r*dt;
+      while(l['a'+dir]>=1&&l.packets.length<40){l['a'+dir]-=1;l.packets.push({t:dir>0?0:1,dir,v:.25+Math.min(.9,Math.log10(bps+1)/10),big:bps>1e6})}}
+    for(const p of l.packets)p.t+=p.dir*p.v*dt;l.packets=l.packets.filter(p=>p.t>=0&&p.t<=1)}}
+
+// ================= render =================
+const toWorld=(sx,sy)=>[(sx-W/2-view.x)/view.k,(sy-H/2-view.y)/view.k];
+const trunc=(s,n=18)=>{s=String(s);return s.length>n?s.slice(0,n-1)+'…':s};
+function matchQ(n){const q=$('q').value.trim().toLowerCase();if(!q)return true;const d=n.data;
+  return [d.label,d.ip,d.mac,d.id,d.type,d.hostname,d.vendor,d.brand,d.os,...(d.hosts||[])].some(v=>v&&String(v).toLowerCase().includes(q))}
+function zoneBox(z){const m=[...nodes.values()].filter(n=>n.data.zone===z&&visible(n));if(!m.length)return null;
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const n of m){const r=SIZE(n.data)+10;x0=Math.min(x0,n.x-r-60);y0=Math.min(y0,n.y-r);x1=Math.max(x1,n.x+r+60);y1=Math.max(y1,n.y+r+44)}
+  for(const p of z==='k8s'?[deco.nsPanel,deco.ingPanel]:[])if(p){x0=Math.min(x0,p.x-20);x1=Math.max(x1,p.x+p.w+20);y1=Math.max(y1,p.y+p.h+20)}
+  return {m,x0:x0-20,y0:y0-70,x1:x1+20,y1:y1+10}}
+function drawZones(){
+  for(const [z,col,fill] of [['lan','#5aa9ff','#5aa9ff08'],['k8s','#326ce5','#326ce510']]){const b=zoneBox(z);if(!b)continue;const {m,x0,y0,x1,y1}=b;
+    ctx.save();ctx.fillStyle=fill;ctx.strokeStyle=col;ctx.globalAlpha=.9;ctx.lineWidth=1.5/view.k;if(z==='k8s')ctx.setLineDash([10,6]);
+    const held=drag?drag.grab&&drag.zone===z:hoverZone===z;if(held)ctx.lineWidth*=2;
+    ctx.beginPath();ctx.roundRect(x0,y0,x1-x0,y1-y0,26);ctx.fill();ctx.stroke();ctx.setLineDash([]);
+    ctx.beginPath();ctx.roundRect(x0,y0,x1-x0,52,[26,26,0,0]);ctx.fillStyle=col+(held?'38':'14');ctx.fill(); // title bar: drag it to move the box
+    ctx.fillStyle=held?'#e2e7ef':'#6f7a8c';for(let i=0;i<8;i++){ctx.beginPath();ctx.arc(x1-52+(i%4)*8,y0+22+(i>>2)*8,1.8,0,7);ctx.fill()}
+    ctx.fillStyle=col;ctx.font='600 16px system-ui';ctx.textAlign='left';ctx.textBaseline='middle';
+    ctx.save();ctx.translate(x0+34,y0+30);icon(ctx,z==='k8s'?'k8s':'router',22);ctx.restore();
+    const zt=zoneNames[z]||z,zw=ctx.measureText(zt).width;ctx.fillText(zt,x0+54,y0+30);
+    ctx.fillStyle='#8590a3';ctx.font='12px system-ui';ctx.fillText(z==='k8s'?`${m.filter(n=>n.data.type==='k8s-ns').length} namespaces · ${m.filter(n=>n.data.type==='k8s-node').length} node(s)`:`${m.length} devices`,x0+68+zw,y0+31);
+    ctx.restore()}
+  ctx.save();ctx.strokeStyle='#4a5568';ctx.lineWidth=2;for(const t of deco.trunks)drawPoly(t);ctx.restore();
+  ctx.save();ctx.textAlign='center';ctx.textBaseline='middle';
+  for(const h of deco.ssids){ctx.save();ctx.font='600 11px system-ui';const t=h.label+'  '+h.n,w=ctx.measureText(t).width+34,x0=h.x-w/2,y0=h.y-12;
+    ctx.fillStyle=h.wired?'#1b222d':'#15233a';ctx.strokeStyle=h.wired?'#4a5568':'#5aa9ff99';ctx.lineWidth=1.2;rr(x0,y0,w,24,12);ctx.fill();ctx.stroke();
+    if(h.wired){ctx.strokeStyle='#9aa5b8';ctx.lineWidth=1.6;ctx.strokeRect(x0+9,h.y-5,10,8);ctx.beginPath();ctx.moveTo(x0+14,h.y+3);ctx.lineTo(x0+14,h.y+7);ctx.stroke()}
+    else{ctx.strokeStyle='#7cc0ff';ctx.lineWidth=1.6;ctx.lineCap='round';for(const r of [3,6.5,10]){ctx.beginPath();ctx.arc(x0+15,h.y+5,r,-Math.PI*.78,-Math.PI*.22);ctx.stroke()}ctx.beginPath();ctx.arc(x0+15,h.y+5,1.4,0,7);ctx.fillStyle='#7cc0ff';ctx.fill()}
+    ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillStyle='#e6edf7';ctx.fillText(h.label,x0+27,h.y);ctx.fillStyle='#8fa3bf';ctx.fillText(String(h.n),x0+27+ctx.measureText(h.label+'  ').width,h.y);
+    if(h.bands){ctx.font='10px system-ui';ctx.fillStyle='#8590a3';ctx.textAlign='center';ctx.fillText(h.bands,h.x,h.y+20)}ctx.restore()}
+  for(const h of deco.heads){ctx.beginPath();ctx.arc(h.x,h.y,5,0,7);ctx.fillStyle='#6d7a90';ctx.fill();ctx.fillStyle='#8590a3';ctx.font='italic 11px system-ui';ctx.fillText(h.label,h.x,h.y-16)}
+  if(deco.tray){const b=zoneBox('lan');if(b){ctx.strokeStyle='#3a4456';ctx.setLineDash([4,6]);ctx.beginPath();ctx.moveTo(b.x0+30,deco.tray.y);ctx.lineTo(b.x1-30,deco.tray.y);ctx.stroke();ctx.setLineDash([]);
+    ctx.fillStyle='#8590a3';ctx.font='12px system-ui';ctx.fillText(`known to the router · not connected right now (${deco.tray.count})`,(b.x0+b.x1)/2,deco.tray.y+20)}}
+  const p=deco.nsPanel;if(p&&$('showK8s').checked){ctx.strokeStyle='#326ce5';ctx.lineWidth=2;ctx.globalAlpha=.7;
+    for(const [fx,fy] of p.from){ctx.beginPath();ctx.moveTo(fx,fy+24);ctx.lineTo(fx,p.y);ctx.stroke()}
+    ctx.globalAlpha=1;ctx.fillStyle='#326ce50c';ctx.strokeStyle='#326ce5aa';ctx.lineWidth=1.2;ctx.beginPath();ctx.roundRect(p.x,p.y,p.w,p.h,16);ctx.fill();ctx.stroke();
+    ctx.fillStyle='#9db7f5';ctx.font='12px system-ui';ctx.textAlign='left';ctx.fillText(p.label,p.x+16,p.y+18)
+    const q=deco.ingPanel;if(q){ctx.fillStyle='#326ce50c';ctx.strokeStyle=q.bad?'#f0616d':'#326ce5aa';ctx.beginPath();ctx.roundRect(q.x,q.y,q.w,q.h,16);ctx.fill();ctx.stroke();
+      ctx.fillStyle=q.bad?'#ff9aa2':'#9db7f5';ctx.fillText(q.label,q.x+16,q.y+20)}}
+  ctx.restore()}
+function tracePts(){const ns=trace.ids.map(id=>nodes.get(id)).filter(n=>n&&visible(n));if(ns.length<2)return null;
+  const pts=[[ns[0].x,ns[0].y]];for(let i=1;i<ns.length;i++){const a=ns[i-1].data.id,b=ns[i].data.id,l=[...links.values()].find(({data:k})=>k.source===a&&k.target===b||k.source===b&&k.target===a),g=l&&ptsOf(l); // follow the drawn lines
+    if(g)pts.push(...(l.data.source===a?g:[...g].reverse()));pts.push([ns[i].x,ns[i].y])}return pts}
+function drawTrace(t){const pts=trace&&tracePts();if(!pts)return;
+  const col=trace.worst==='ok'?'#3ecf8e':trace.worst==='warn'?'#f5b942':'#f0616d';ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
+  ctx.strokeStyle=col;ctx.globalAlpha=.25;ctx.lineWidth=14;ctx.beginPath();ctx.moveTo(...pts[0]);pts.slice(1).forEach(p=>ctx.lineTo(...p));ctx.stroke();
+  ctx.globalAlpha=1;ctx.lineWidth=3;ctx.setLineDash([10,8]);ctx.lineDashOffset=motion()?-t*40:0;ctx.stroke();ctx.restore()}
+function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
+const ssidName=x=>/^[0-9A-F]{24,}$/.test(x||'')?'AiMesh backhaul (hidden)':x;
+function drawPoly(pts){ctx.beginPath();ctx.moveTo(...pts[0]);for(let i=1;i<pts.length;i++){const [x0,y0]=pts[i-1],[x1,y1]=pts[i];
+  if(i<pts.length-1){const [x2,y2]=pts[i+1],r=Math.min(14,Math.hypot(x1-x0,y1-y0)/2,Math.hypot(x2-x1,y2-y1)/2);ctx.arcTo(x1,y1,x2,y2,r)}else ctx.lineTo(x1,y1)}ctx.stroke()}
+function draw(){
+  ctx.setTransform(DPR,0,0,DPR,0,0);ctx.clearRect(0,0,W,H);
+  ctx.translate(W/2+view.x,H/2+view.y);ctx.scale(view.k,view.k);const t=performance.now()/1000,lab=$('labels').checked;
+  drawZones();
+  for(const l of links.values()){const d=l.data,a=nodes.get(d.source),b=nodes.get(d.target);if(!a||!b||!visible(a)||!visible(b))continue;
+    const pts=ptsOf(l,true),ppts=ptsOf(l);if(!pts)continue;
+    const down=b.data.status==='down',k=d.kind,wl=k==='wireless',sel=selected?.kind==='link'&&selected.id===d.id;
+    ctx.save();ctx.lineWidth=(k==='wan'||k==='hosts'?3:2)+(sel?2:0)+(hover===l?1:0);
+    ctx.strokeStyle=down?'#3a404d':k==='wan'?'#b48cff':k==='hosts'?'#e879f9':k==='k8s'?'#326ce5':wl?sigColor(d.quality):'#6d7a90';
+    if(wl){ctx.setLineDash([7,5]);ctx.lineDashOffset=motion()?-t*12:0}if(k==='hosts'){ctx.setLineDash([2,6]);ctx.lineCap='round'}
+    ctx.globalAlpha=down?.5:.9;drawPoly(pts);ctx.restore();
+    // label on last segment
+    const [px,py]=pts[pts.length-2],[qx,qy]=pts[pts.length-1],mx=(px+qx)/2,my=(py+qy)/2;ctx.textAlign='center';ctx.font='10px system-ui';
+    if(wl&&!down&&d.quality!=null&&dgeo.has(d.id)){const bars=Math.ceil(d.quality/25);ctx.fillStyle='#0d1016';ctx.fillRect(mx-11,my-8,22,12);
+      for(let i=0;i<4;i++){ctx.fillStyle=i<bars?sigColor(d.quality):'#333a47';ctx.fillRect(mx-8+i*4,my+3-(i+1)*2.5,3,(i+1)*2.5)}}
+    else if(k==='hosts'&&lab){ctx.fillStyle='#e879f9';ctx.font='11px system-ui';{const i=ppts.length-3,g=ppts.length>2?ppts[i]:[(a.x+b.x)/2,(a.y+b.y)/2],h=ppts.length>2?ppts[i+1]:g;ctx.save();ctx.translate(g[0]+12,(g[1]+h[1])/2);ctx.rotate(-Math.PI/2);ctx.fillText('runs k8s node',0,0);ctx.restore()}}
+    else if(lab&&!down&&(d.rx_bps||d.tx_bps)&&k==='wan'){ctx.fillStyle='#8590a3';ctx.textAlign='left';ctx.fillText('↓'+fmtRate(d.rx_bps)+' ↑'+fmtRate(d.tx_bps),mx+8,my)}
+    for(const p of l.packets){const [x,y]=along(ppts,p.t);ctx.beginPath();ctx.arc(x,y,p.big?3.2:2.2,0,7);
+      ctx.fillStyle=p.dir>0?'#5aa9ff':'#ffb86b';ctx.fill();ctx.globalAlpha=.22;ctx.beginPath();ctx.arc(x,y,p.big?6.5:5,0,7);ctx.fill();ctx.globalAlpha=1}}
+  drawTrace(t);
+  const [vx0,vy0]=toWorld(0,0),[vx1,vy1]=toWorld(W,H);
+  for(const n of nodes.values()){if(n.x<vx0-130||n.x>vx1+130||n.y<vy0-75||n.y>vy1+45||!visible(n))continue;try{drawNode(n)}catch(e){ctx.restore();ctx.globalAlpha=1;console.warn('draw error',n.data.id,e)}}
+}
+function drawNode(n){const d=n.data,r=SIZE(d),dim=!matchQ(n)||(trace&&!trace.ids.includes(d.id)),isSel=selected?.id===d.id,col=stCol(d.status),os=osOf(d),hist=d.source==='router-history';
+  const A=dim?.15:hist&&d.status!=='up'?.55:1;ctx.globalAlpha=A;ctx.save();ctx.translate(n.x,n.y);
+  ctx.beginPath();
+  if(d.type==='k8s-ingress'){drawIngress(n,d,dim,isSel);ctx.restore();ctx.globalAlpha=1;return}
+  if(d.type==='k8s-ns'){for(let i=0;i<6;i++){const a=Math.PI/6+i*Math.PI/3;ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r)}ctx.closePath()}
+  else if(['internet','router','ap','switch','k8s-cluster'].includes(d.type))ctx.arc(0,0,r,0,7);
+  else ctx.roundRect(-r,-r,2*r,2*r,r*.38);
+  const gr=ctx.createLinearGradient(0,-r,0,r);gr.addColorStop(0,'#232a36');gr.addColorStop(1,'#171c25');ctx.fillStyle=gr;ctx.fill();
+  ctx.lineWidth=isSel?3.5:1.6;ctx.strokeStyle=isSel?'#5aa9ff':d.zone==='k8s'?'#326ce5aa':['router','ap'].includes(d.type)?'#5aa9ff88':'#3a4456';ctx.stroke();
+  if(d.type==='internet'){ctx.strokeStyle='#b48cff';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(0,0,r*.55,0,7);ctx.ellipse(0,0,r*.25,r*.55,0,0,7);ctx.moveTo(-r*.55,0);ctx.lineTo(r*.55,0);ctx.stroke()}
+  else if(d.type==='k8s-ns'){ctx.fillStyle='#9db7f5';ctx.font=`bold ${Math.round(r*.62)}px system-ui`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(d.pods_total??'',0,1)}
+  else if(d.type==='k8s-node'){icon(ctx,'linux',r*1.05);ctx.save();ctx.translate(r*.62,-r*.62);icon(ctx,'k8s',r*.7);ctx.restore()}
+  else if(['ap','switch','router'].includes(d.type))icon(ctx,'router',r*1.12);
+  else devIcon(ctx,d,r*1.12,1.5);
+  ctx.beginPath();ctx.arc(r*.78,-r*.78,4.2,0,7);ctx.fillStyle=col;ctx.fill();ctx.lineWidth=2;ctx.strokeStyle='#0d1016';ctx.stroke();
+  if(d.status==='up'&&d.zone==='lan'&&motion()){const p=(((performance.now()/1400+n.x*.01)%1)+1)%1;ctx.beginPath();ctx.arc(r*.78,-r*.78,4+p*7,0,7);ctx.strokeStyle=col;ctx.globalAlpha=A*(1-p)*.6;ctx.lineWidth=1;ctx.stroke();ctx.globalAlpha=A}
+  if(!['internet','router','k8s-cluster','k8s-ns','k8s-node'].includes(d.type)&&d.type!=='device'){
+    ctx.beginPath();ctx.arc(-r*.8,r*.8,7.5,0,7);ctx.fillStyle='#0d1016';ctx.fill();ctx.save();ctx.translate(-r*.8,r*.8);ctx.scale(.75,.75);typeGlyph(ctx,d.type,'#aab4c5');ctx.restore()}
+  if(d.new){ctx.save();ctx.globalAlpha=A;const pulse=motion()?.75+.25*Math.sin(performance.now()/300):1;ctx.fillStyle='#f5b942';ctx.beginPath();ctx.roundRect(-r-6,-r-9,28,13,6);ctx.fill();
+    ctx.fillStyle='#111';ctx.font='bold 9px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.globalAlpha=A*pulse;ctx.fillText('NEW',-r+8,-r-2.5);ctx.restore()}
+  ctx.textAlign='center';ctx.textBaseline='top';ctx.font=`600 ${['router','ap'].includes(d.type)?12:11}px system-ui`;ctx.fillStyle='#e2e7ef';ctx.fillText(trunc(d.label||d.id,d.zone==='k8s'?17:20),0,r+5);
+  if(view.k>.55){let y=r+19;ctx.font='10px system-ui';
+    const sub=d.zone==='k8s'?(d.type==='k8s-ns'?`${d.pods_running}/${d.pods_total} pods`:d.type==='k8s-node'?(d.ip||''):`${d.pods||0} pods`):(d.ip&&d.ip!==d.label?d.ip:'');
+    if(sub){ctx.fillStyle='#6f7a8c';ctx.fillText(sub,0,y);y+=13}
+    const u=upLink.get(d.id)?.data;if(u&&u.signal_dbm!=null&&$('labels').checked){ctx.fillStyle=sigColor(u.quality);ctx.fillText(`${u.signal_dbm} dBm${u.band?' · '+u.band:''}`,0,y);{const ap=nodes.get(u.source)?.data;if(ap){ctx.fillStyle='#8fa3bf';ctx.fillText($('fan').checked&&d.ssid?trunc(ssidName(d.ssid),18):'via '+trunc(ap.label,22),0,y+13)}}}
+    else if(['router','ap'].includes(d.type)){const c=[...links.values()].filter(l=>l.data.source===d.id&&l.data.kind!=='seen'&&l.data.kind!=='wan').length;ctx.fillStyle='#8590a3';ctx.fillText(`${c} connected`,0,y)}}
+  ctx.restore();ctx.globalAlpha=1;ctx.textBaseline='alphabetic'}
+
+const ING_W=230,ING_H=30;
+function drawIngress(n,d,dim,isSel){const bad=d.status==='down',warn=d.status==='degraded',col=bad?'#f0616d':warn?'#f5b942':d.status==='up'?'#3ecf8e':'#8590a3';
+  ctx.globalAlpha=dim?.15:1;ctx.beginPath();ctx.roundRect(-ING_W/2,-ING_H/2,ING_W,ING_H,8);ctx.fillStyle=bad?'#3a1b20':warn?'#3a311b':'#18202b';ctx.fill();
+  ctx.lineWidth=isSel?3:1.4;ctx.strokeStyle=isSel?'#5aa9ff':col;ctx.stroke();
+  ctx.save();ctx.translate(-ING_W/2+18,0);drawLogo(ctx,d,22);ctx.restore();
+  // lock / open lock
+  ctx.save();ctx.translate(ING_W/2-13,1);ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=1.6;ctx.beginPath();
+  if(bad&&!d.tls){ctx.arc(3,-4,3.5,Math.PI,0)}else ctx.arc(0,-4,3.5,Math.PI,0);ctx.stroke();ctx.fillRect(-5,-3,10,8);ctx.restore();
+  ctx.fillStyle=bad?'#ffb3b9':'#e2e7ef';ctx.font='600 11px system-ui';ctx.textAlign='left';ctx.textBaseline='middle';
+  ctx.fillText(trunc(shortHost(d.host),27),-ING_W/2+36,-5);
+  ctx.fillStyle=col;ctx.font='10px system-ui';ctx.fillText(trunc((d.tls?'https':'http only')+' · '+d.namespace+(d.cert?.days_left!=null?' · '+d.cert.days_left+'d':''),32),-ING_W/2+36,8)}
+// drop the domain nettopo itself runs under: app.home.example.org -> app.home…
+function shortHost(h){const dom=location.hostname.split('.').slice(1);return dom.length>1&&h.endsWith('.'+dom.join('.'))?h.slice(0,-dom.join('.').length)+dom[0]+'…':h}
+// ================= networks view (subnets, VLANs, SSIDs, tunnels, k8s overlay) =================
+// it says only what nettopo can tell from its data (tests/test_net.js runs this block)
+const mainLan=lans=>lans.find(l=>l.bridge==='br0')||lans[0]||{};
+// VLAN ids of a bridge, read from its tagged interfaces (4094 is AiMesh's own)
+const vlanTags=l=>[...new Set((l.members||[]).map(m=>(m.iface||'').match(/^(?:eth\d+\.|vlan)(\d+)$/)?.[1]).filter(v=>v&&v!=='4094'))];
+// a private or carrier-grade address on the router's WAN side: something in front of it does NAT too
+const natOf=ip=>ip&&PRIVATE(ip)?'double NAT':ip&&inCidr(ip,'100.64.0.0/10')?'carrier-grade NAT':'';
+const plural=(n,word)=>`${n} ${word}${n===1?'':'s'}`;
+function ingressSummary(){const apps=[...nodes.values()].map(x=>x.data).filter(d=>d.type==='k8s-ingress'),locked=apps.filter(a=>allowOf(a).length).length;
+  return [plural(apps.length,'app'),!apps.length?'':locked===apps.length?'address allowlist on every app':locked?`address allowlist on ${locked} of ${apps.length}`:'no address allowlist']}
+function topoSvg(n){const W=1200,lans=n.lans||[],lan=mainLan(lans),w=n.wan||{},k=n.k8s,tun=n.tunnels||[];
+  const D=[...nodes.values()].map(x=>x.data).filter(d=>d.zone==='lan'&&d.type!=='internet');
+  // from the links, not from the map's layout: that one leaves out hidden devices and rests while this view is open
+  const up=new Map();for(const {data:l} of links.values())if(['wired','wireless','seen','wan'].includes(l.kind))up.set(l.target,l);
+  const aps=D.filter(d=>['router','ap'].includes(d.type)),cli=D.filter(d=>!['router','ap','switch','modem'].includes(d.type)&&up.get(d.id)?.kind!=='seen');
+  // every device goes in the box of its subnet; one whose address fits none stays with the main LAN
+  const netIn=d=>netOf(d.ip)||lan,mine=cli.filter(d=>netIn(d)===lan),host=k?.nodes[0]||{},hostNet=netOf(host.ip)||lan;
+  // the cluster hangs under the subnet of its first machine, so that box comes first
+  const others=lans.filter(l=>l!==lan).map(l=>({l,ds:cli.filter(d=>netIn(d)===l)})).filter(o=>o.ds.length||k&&o.l===hostNet).sort((a,b)=>(b.l===hostNet)-(a.l===hostNet));
+  const T=(x,y,t,o={})=>`<text x="${x}" y="${y}" text-anchor="${o.a||'middle'}" font-size="${o.s||12}" fill="${o.c||'#e6edf7'}" font-weight="${o.b?600:400}">${esc(t)}</text>`;
+  const B=(x,y,w2,h,c,dash)=>`<rect x="${x}" y="${y}" width="${w2}" height="${h}" rx="10" fill="${c}14" stroke="${c}" stroke-width="1.3" ${dash?'stroke-dasharray="6 4"':''}/>`;
+  const Lk=(x1,y1,x2,y2,c='#5b6b82',lbl,dash)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="2" ${dash?'stroke-dasharray="6 4"':''}/>`+(lbl?T((x1+x2)/2+8,(y1+y2)/2+4,lbl,{a:'start',s:11,c:'#8590a3'}):'');
+  const wifiIco=(x,y)=>[4,8,12].map(r=>`<path d="M${x-r*.7} ${y-r*.7+6} A${r} ${r} 0 0 1 ${x+r*.7} ${y-r*.7+6}" fill="none" stroke="#7cc0ff" stroke-width="1.6" stroke-linecap="round"/>`).join('')+`<circle cx="${x}" cy="${y+6}" r="1.6" fill="#7cc0ff"/>`;
+  const cw=180,per=Math.floor((W-80)/(cw+12));
+  // one card per Wi-Fi name and one for cables: the drawing, and the height it needs
+  const cards=(net,ds,top)=>{const by=new Map();for(const d of ds){const u=up.get(d.id),key=u?.kind==='wireless'?(d.ssid||'Wi-Fi (SSID unknown)'):'wired';(by.get(key)||by.set(key,[]).get(key)).push(d)}
+    const keys=[...by.keys()].sort((a,b)=>(a==='wired')-(b==='wired')||by.get(b).length-by.get(a).length),cardH=40+16*Math.min(6,Math.max(...keys.map(k=>by.get(k).length),1));
+    const ssidMeta={};(net.members||[]).filter(m=>m.kind==='wifi').forEach(m=>{(ssidMeta[m.ssid]=ssidMeta[m.ssid]||[]).push(m.band+(m.isolate?' isolated':''))});
+    let s='';keys.forEach((key,i)=>{const x=60+(i%per)*(cw+12),y=top+Math.floor(i/per)*(cardH+12),ds=by.get(key).sort((a,b)=>String(a.label).localeCompare(b.label)),wired=key==='wired';
+      s+=`<rect x="${x}" y="${y}" width="${cw}" height="${cardH}" rx="9" fill="${wired?'#1b222d':'#15233a'}" stroke="${wired?'#4a5568':'#5aa9ff88'}"/>`;
+      s+=(wired?`<rect x="${x+10}" y="${y+10}" width="12" height="9" fill="none" stroke="#9aa5b8" stroke-width="1.6"/>`:wifiIco(x+16,y+12))+T(x+30,y+19,trunc(wired?'Wired':ssidName(key),17)+' · '+ds.length,{a:'start',b:1,s:12});
+      s+=T(x+10,y+33,wired?(net===lan?'switch ports / eth1':'switch ports'):(ssidMeta[key]||[]).join(' · '),{a:'start',s:10,c:'#8590a3'});
+      ds.slice(0,6).forEach((d,j)=>{s+=`<circle cx="${x+14}" cy="${y+48+j*16}" r="3" fill="${d.status==='up'?'#3ecf8e':'#6d7a90'}"/>`+T(x+22,y+52+j*16,trunc(d.label,22),{a:'start',s:11,c:'#cbd5e1'})});
+      if(ds.length>6)s+=T(x+cw-8,y+cardH-6,`+${ds.length-6} more`,{a:'end',s:10,c:'#8590a3'})});
+    return [s,Math.ceil(keys.length/per)*(cardH+12)]};
+  const lanY=330,apY=lanY+52,cardY=apY+58;
+  const ip=(w.cidr||'').split('/')[0],nat=natOf(ip),md=nodes.get('modem')?.data,m=MODEM||{},wanText=`WAN ${w.iface||''} ${ip} (${w.proto||''})`;
+  let s=B(520,10,160,40,'#a78bfa')+T(600,35,'Internet',{b:1});
+  if(md||MODEM||nat){const sm=m.summary||{},hc={ok:'#3ecf8e',warn:'#f5b942',bad:'#f0616d'}[sm.health]||'#8590a3';
+    // a modem in bridge mode is not the router's gateway: show its own address or none
+    const name=md||MODEM?md?.model||(MODEM?'Cable modem':md.label):'Upstream gateway',at=md?.ip||(m.bridge_mode?'':w.gateway);
+    const title=[`${name} ${at||''}`.trim(),m.bridge_mode!=null&&(m.bridge_mode?'bridge':'router mode'),nat].filter(Boolean).join(' · ');
+    const sub=m.status?`DOCSIS ${m.docsis} ${m.status} · ↓${sm.ds}ch ${sm.ds_power?sm.ds_power.join('…')+' dBmV':''} · SNR ≥${sm.snr_min} dB · ↑${sm.us}ch ${sm.us_power?sm.us_power.join('…')+' dBmV':''}`:nat?(w.cidr||'').replace(/\.\d+\/(\d+)$/,'.0/$1'):'';
+    s+=Lk(600,50,600,90)+B(360,90,480,50,'#f5b942')+T(600,sub?110:120,title,{b:1})+T(600,128,sub,{s:10,c:m.status?hc:'#f5b942'})+Lk(600,140,600,190,'#5b6b82',wanText)}
+  else s+=Lk(600,50,600,190,'#5b6b82',wanText);
+  s+=B(440,190,320,54,'#5aa9ff')+T(600,212,n.model||'Router',{b:1})+T(600,231,`gateway ${lan.gateway||''} · NAT · DHCP · DNS`,{s:11,c:'#9cc9ff'});
+  tun.forEach((t,i)=>{const ty=190+i*64,used=(n.vpn_rules||[]).filter(r=>r.enabled&&(r.iface||'').toLowerCase()===t.iface).length;s+=Lk(760,217,880,ty+27,'#e879f9','',1)+B(880,ty,290,54,'#e879f9',1)+T(1025,ty+21,`${t.iface} · ${t.desc||''} (${t.kind})`,{b:1,s:12})+T(1025,ty+40,`${t.addr||''} → ${t.endpoint||''} · ${used?plural(used,'rule'):'no rules: unused'}`,{s:10.5,c:'#f0abfc'})});
+  const plain=lans.length<2&&!(n.vlans||[]).length&&!vlanTags(lan).length,[mainCards,mainH]=cards(lan,mine,cardY),lanH=cardY-lanY+mainH+10;
+  s+=Lk(600,244,600,lanY,'#5aa9ff',`${lan.bridge||'br0'}${plain?' (untagged, no VLANs)':''}`);
+  s+=B(40,lanY,W-80,lanH,'#5aa9ff',1)+T(60,lanY+24,`LAN ${lan.bridge||''} · ${lan.subnet||''}`,{a:'start',b:1,s:14,c:'#9cc9ff'})+T(W-60,lanY+24,`gateway ${lan.gateway||''}${lan.dhcp?' · DHCP '+lan.dhcp:''} · ${plural(mine.length,'device')}`,{a:'end',s:11,c:'#8590a3'});
+  const apw=Math.min(260,(W-120)/Math.max(1,aps.length));aps.forEach((a,i)=>{const x=60+i*(apw+10);const u=up.get(a.id);s+=`<rect x="${x}" y="${apY-14}" width="${apw}" height="38" rx="8" fill="#1b2433" stroke="#3a4a63"/>`+T(x+10,apY+2,a.label,{a:'start',b:1,s:12})+T(x+10,apY+17,`${a.ip||''} · ${a.type==='router'?'main router':u?.backhaul==='unknown'?'mesh':'mesh · '+(u?.kind==='wireless'?'wireless':'wired')+' backhaul'}`,{a:'start',s:10.5,c:'#8590a3'})});
+  s+=mainCards;
+  let bottom=lanY+lanH;
+  // another subnet: its own box, on a line from the router down the left side
+  const box=({l,ds})=>{const y=bottom+24,[drawn,h]=cards(l,ds,y+40),tags=vlanTags(l);
+    s+=`<path d="M440 217H20V${y+20}H40" fill="none" stroke="#5aa9ff" stroke-width="2"/>`+B(40,y,W-80,h+50,'#5aa9ff',1)+T(60,y+24,`LAN ${l.bridge} · ${l.subnet||''}${tags.length?' · VLAN '+tags.join(', '):''}`,{a:'start',b:1,s:14,c:'#9cc9ff'})+T(W-60,y+24,`gateway ${l.gateway||''} · ${plural(ds.length,'device')}`,{a:'end',s:11,c:'#8590a3'})+drawn;
+    bottom=y+h+50};
+  if(hostNet!==lan&&others[0]?.l===hostNet)box(others.shift());
+  if(k){const kY=bottom+60,[count,allow]=ingressSummary();s+=Lk(600,bottom,600,kY,'#326ce5',`${host.name||'node'} ${host.ip||''}`);
+    s+=B(40,kY,W-80,96,'#326ce5',1)+T(60,kY+24,'Kubernetes overlay (inside '+(host.name||'node')+')',{a:'start',b:1,s:14,c:'#9db7f5'});
+    [['Pod network',k.nodes.map(x=>x.pod_cidr).join(', '),k.cni],['Service network',k.service_cidr,'ClusterIPs · kube-proxy'],['Ingress',count,allow],['Egress','NAT via '+(host.ip||'node'),'→ LAN → router → WAN']].forEach(([a,b,c],i)=>{const x=60+i*275;
+      s+=`<rect x="${x}" y="${kY+36}" width="260" height="48" rx="8" fill="#16203a" stroke="#326ce5aa"/>`+T(x+10,kY+55,`${a} · ${b}`,{a:'start',b:1,s:12})+T(x+10,kY+72,c,{a:'start',s:10.5,c:'#8590a3'})});bottom=kY+96}
+  others.forEach(box);
+  return `<div class="scx"><svg viewBox="0 0 ${W} ${bottom+16}" width="100%" style="max-width:${W}px;display:block;margin:0 auto 10px">${s}</svg></div>`}
+function renderNet(){const n=STATE_NET||{},el=$('netview');if(!n.lans){el.innerHTML='<div class="nv-note">No router network data yet (needs router_sources with ssh).</div>';return}
+  const cnt=n.ssid_clients||{},counted=Object.keys(cnt).length,w=n.wan||{},chip=(t,m,cls='')=>`<span class="nv-chip ${cls}"><b>${esc(t)}</b>${m?`<br><span class="m">${m}</span>`:''}</span>`;
+  const sdnBy={};(n.sdn||[]).forEach(x=>{if(x.ssid)(sdnBy[x.ssid]=sdnBy[x.ssid]||[]).push(x.name)});
+  const nat=natOf((w.cidr||'').split('/')[0]),md=nodes.get('modem')?.data,modem=md||MODEM,main=mainLan(n.lans);
+  const upstream=modem||nat?`<div class="nv-card"><h4>${modem?'Upstream modem':'Upstream gateway'}</h4><div>${esc(md?.ip||(MODEM?.bridge_mode?'bridge mode':w.gateway||'?'))}</div><div class="nv-note">${nat?`<span class="warnc">${nat}</span> — ${nat==='double NAT'?'the router WAN is a private address':'your provider shares one address between customers'}`:''}</div></div><div class="nv-arrow">→</div>`:'';
+  let h=`<h3 style="margin:0 0 6px;font-size:15px">Topology · subnets</h3>${topoSvg(n)}<h3 style="margin:18px 0 8px;font-size:15px">Details</h3><div class="nv-row"><div class="nv-card"><h4>🌐 Internet</h4><div class="nv-note">ISP DNS ${esc(w.dns||'')}</div></div><div class="nv-arrow">→</div>
+   ${upstream}<div class="nv-card"><h4>${esc(n.model||'Router')} WAN</h4><div>${esc(w.iface||'')} · ${esc(w.cidr||'')}</div><div class="nv-note">${esc(w.proto||'')} · NAT/masquerade towards the LANs</div></div></div>`;
+  for(const l of n.lans){const wifi=l.members.filter(m=>m.kind==='wifi'),other=l.members.filter(m=>m.kind!=='wifi'),tags=vlanTags(l),tag=tags.length?'VLAN '+tags.join(', '):l===main?'untagged (no VLAN)':'';
+    const bySsid={};wifi.forEach(m=>{(bySsid[m.ssid]=bySsid[m.ssid]||[]).push(m)});
+    h+=`<div class="nv-seg"><h3>LAN ${esc(l.bridge)} · ${esc(l.subnet||'')} <span class="m" style="font-weight:400;color:var(--mut)">gateway ${esc(l.gateway||'')}${l.dhcp?' · DHCP '+esc(l.dhcp):''}${l.domain?' · domain '+esc(l.domain):''}${tag?' · '+esc(tag):''}</span></h3>
+     <div class="k" style="color:var(--mut);font-size:11px">wired / VLAN members</div>${other.map(m=>chip(m.iface,m.kind==='vlan'?`VLAN ${esc(m.vlan)} · ${esc(m.note||'tagged')}`:'LAN switch ports')).join('')}
+     <div class="k" style="color:var(--mut);font-size:11px;margin-top:8px">SSIDs (bridged into this subnet)</div>
+     ${Object.entries(bySsid).map(([ssid,ms])=>{const more=[counted&&`${cnt[ssid]||0} client(s)`,sdnBy[ssid]&&'SDN '+esc(sdnBy[ssid].join(', '))].filter(Boolean).join(' · ');
+       return chip(/^[0-9A-F]{24,}$/.test(ssid)?'AiMesh backhaul (hidden)':ssid,`${ms.map(m=>`${esc(m.iface)} ${esc(m.band)}${m.enabled?'':' (off)'}${m.isolate?' <span class="warnc">isolated</span>':''}${m.hidden?' hidden':''}`).join(' · ')}${more?'<br>'+more:''}`)}).join('')}
+    </div>`}
+  if((n.sdn||[]).length)h+=`<div class="nv-seg" style="border-style:dotted"><h3>Self-defined networks (SDN profiles)</h3>${n.sdn.map(x=>chip(x.name,`#${esc(x.idx)} · ${x.enabled?'on':'off'} · VLAN ${x.vlan_idx==='0'?'none':'profile '+esc(x.vlan_idx)} · subnet ${x.subnet_idx==='0'?'main LAN':'profile '+esc(x.subnet_idx)}${x.ssid?' · SSID '+esc(x.ssid):''}`)).join('')}
+    <div class="nv-note">${(n.vlans||[]).length?esc(n.vlans.length+' VLAN profile(s)'):'No VLAN profiles'} · ${(n.subnets||[]).length?esc(n.subnets.length+' extra subnet(s)'):'no extra subnets'}${n.lans.length<2&&!(n.subnets||[]).length?`: every SSID shares ${esc(main.subnet||'the main LAN')}`:''}.</div></div>`;
+  if((n.tunnels||[]).length)h+=`<div class="nv-seg nv-vpn"><h3>Tunnels</h3>${n.tunnels.map(t=>chip(`${t.iface} · ${t.desc||''}`,`${esc(t.kind)} · ${t.enabled?'<span class="okc">enabled</span>':'off'} · ${esc(t.addr||'')} → ${esc(t.endpoint||'')}<br>handshake ${t.handshake_age!=null?t.handshake_age+'s ago':'never'}`)).join('')}
+    <div class="nv-note">${(n.vpn_rules||[]).length?'VPN Director: '+n.vpn_rules.map(r=>esc(`${r.name}: ${r.src||'any'} → ${r.dst||'any'} via ${r.iface}${r.enabled?'':' (off)'}`)).join(' · '):'No VPN Director rules: LAN traffic goes out via the WAN, not the tunnel.'}</div></div>`;
+  const k=n.k8s;if(k){const [count,allow]=ingressSummary();h+=`<div class="nv-seg nv-k8s"><h3>Kubernetes overlay (inside ${esc(k.nodes.map(x=>x.name+' '+x.ip).join(', '))})</h3>
+    ${k.nodes.map(x=>chip('Pod network '+(x.pod_cidr||'?'),`node ${esc(x.name)}${/flannel/i.test(k.cni)?' · cni0 bridge':''} · ${esc(k.cni)}`)).join('')}${chip('Service network '+k.service_cidr,'ClusterIPs (kube-proxy / iptables)')}
+    ${chip('Ingress',[count,allow].filter(Boolean).join(' · '))}<div class="nv-note">Pods reach the LAN through NAT on the node.</div></div>`}
+  h+=`<details style="margin-top:14px"${el.querySelector('details')?.open?' open':''}><summary class="nv-note" style="cursor:pointer">router routing table and policy rules</summary><pre style="font-size:11px;color:var(--mut)">${esc((n.routes||[]).join('\n'))}\n\n${esc((n.rules||[]).join('\n'))}</pre></details>`;
+  const o=el.querySelector('.scx'),x0=o?.scrollLeft;el.innerHTML=h;const x=el.querySelector('.scx');x.scrollLeft=x0??(x.scrollWidth-x.clientWidth)/2} // narrow screen: start in the middle, then stay
+let curView='map';
+document.querySelectorAll('#views button').forEach(b=>b.onclick=()=>{const v=b.dataset.v;if(v===curView)return;curView=v;document.body.classList.toggle('nomap',v!=='map');
+  document.querySelectorAll('#views button').forEach(x=>x.classList.toggle('on',x===b));
+  $('netview').style.display=v==='net'?'block':'none';$('wifiview').style.display=v==='wifi'?'block':'none';$('fwview').style.display=v==='fw'?'block':'none';
+  if(v==='net')renderNet();if(v==='wifi')renderWifi();if(v==='fw')openFw();else clearTimeout(fwTimer)});
+// ================= Firewall (optional): iptables rules with live counters =================
+const fwo=Object.assign({v4:true,v6:false,filter:true,nat:false,other:false,sys:false,hit:false},JSON.parse(localStorage.getItem('nettopo-fw')||'{}'));
+let FW=null,fwPrev=null,fwRate=new Map(),fwTimer=null,fwQ='',fwErr='';
+const fwKeys=chains=>{const m=new Map();for(const c of chains){const base=c.key=c.fam+'|'+c.table+'|'+c.name,seen={};m.set(base,c);for(const r of c.rules){const i=seen[r.text]=(seen[r.text]||0)+1;r.key=base+'|'+r.text+'|'+i;m.set(r.key,r)}}return m};
+function openFw(){const bar=$('fwbar');if(!bar.innerHTML){const cb=(k,t)=>`<label><input type="checkbox" data-fw="${k}" ${fwo[k]?'checked':''}> ${t}</label>`,sep='<span style="color:var(--line)">|</span>';
+    bar.innerHTML=cb('v4','IPv4')+cb('v6','IPv6')+sep+cb('filter','filter')+cb('nat','nat')+cb('other','mangle / raw')+sep+cb('sys','Kubernetes chains')+cb('hit','only rules with hits')+
+      '<input type="search" id="fwq" placeholder="find ip / port / chain / comment…"><span class="nv-note" id="fwinfo" style="margin-left:auto"></span>';
+    bar.querySelectorAll('[data-fw]').forEach(c=>c.onchange=()=>{const k=c.dataset.fw;fwo[k]=c.checked;localStorage.setItem('nettopo-fw',JSON.stringify(fwo));if(k==='sys')loadFw();else renderFw()});
+    $('fwq').oninput=e=>{fwQ=e.target.value.trim().toLowerCase();renderFw()}}
+  loadFw()}
+async function loadFw(){clearTimeout(fwTimer);if(curView!=='fw')return;
+  try{const r=await fetch('api/firewall'+(fwo.sys?'?sys=1':''));if(!r.ok)throw Error('HTTP '+r.status);const d=await r.json(),cur=fwKeys(d.chains);
+    if(!fwPrev||d.ts!==fwPrev.ts){fwRate=new Map();if(fwPrev&&d.ts>fwPrev.ts)for(const [k,v] of cur){const o=fwPrev.m.get(k);if(o&&v.p>o.p)fwRate.set(k,(v.p-o.p)/(d.ts-fwPrev.ts))}fwPrev={ts:d.ts,m:cur}}
+    else for(const [k,v] of cur)if(!fwPrev.m.has(k))fwPrev.m.set(k,v);
+    FW=d;fwErr=''}catch(e){fwErr=String(e.message||e)}
+  if(curView!=='fw')return;renderFw();clearTimeout(fwTimer);fwTimer=setTimeout(loadFw,3000)}
+const fwNum=n=>n>=1e9?(n/1e9).toFixed(1)+'G':n>=1e6?(n/1e6).toFixed(1)+'M':n>=1e4?(n/1e3).toFixed(1)+'k':String(n);
+const fwPps=v=>v==null?'':(v>=10?Math.round(v):v.toFixed(1))+'/s';
+const fwCol=t=>/^ACCEPT$/.test(t)?'var(--ok)':/^(DROP|REJECT)$/.test(t)?'var(--bad)':/^(RETURN|LOG|NFLOG)$/.test(t)?'var(--mut)':'var(--fg)';
+function renderFw(){const el=$('fwbody'),view=$('fwview'),x=FW,keep=view.scrollTop;let h='';
+  const err=fwErr||x?.error;if(err)h+=`<div class="nv-card" style="border-color:var(--bad);margin-bottom:12px"><span class="badc">${esc(err)}</span></div>`;
+  if(!x){el.innerHTML=h||'<div class="nv-note">loading…</div>';return}
+  if(x.setup&&(err||!x.chains.length))h+=`<div class="nv-card" style="margin-bottom:12px"><h4>Set up ${esc(x.setup.user)}@${esc(x.setup.host)}</h4><div class="nv-note">Add this line to ~/.ssh/authorized_keys of ${esc(x.setup.user)}. The key can only read the rules:</div><pre>${esc(x.setup.authorized_keys)}</pre>${x.setup.sudoers?`<div class="nv-note">and this one to /etc/sudoers.d/nettopo (use visudo):</div><pre>${esc(x.setup.sudoers)}</pre>`:''}</div>`;
+  const names=new Set(x.chains.map(c=>c.key)),tab=t=>t==='filter'?fwo.filter:t==='nat'?fwo.nat:fwo.other;
+  $('fwinfo').textContent=`${x.mode==='ssh'?x.host:x.mode==='demo'?'demo data':'this server'} · ${x.total} rules${fwo.sys?'':`, ${x.hidden} in Kubernetes chains hidden`}${x.ts?' · read '+new Date(x.ts*1000).toLocaleTimeString():''}`;
+  if(window.getSelection()?.toString()&&view.contains(getSelection().anchorNode))return;  // don't wipe text being copied
+  const ord={INPUT:0,FORWARD:1,OUTPUT:2,PREROUTING:3,POSTROUTING:4},to={filter:0,nat:1},rank=c=>[c.fam,to[c.table]??2,c.policy?0:c.sys?2:1,ord[c.name]??9];
+  const list=x.chains.filter(c=>(c.fam===4?fwo.v4:fwo.v6)&&tab(c.table)).sort((a,b)=>{const p=rank(a),q=rank(b);for(let i=0;i<4;i++)if(p[i]!==q[i])return p[i]-q[i];return a.name<b.name?-1:1});
+  let shown=0,cut=0;
+  for(const c of list){const key=c.key,cm=c.name.toLowerCase().includes(fwQ);
+    const rows=c.rules.map((r,i)=>[r,i+1]).filter(([r])=>(!fwo.hit||r.p)&&(!fwQ||cm||r.text.toLowerCase().includes(fwQ)));
+    if(!rows.length&&(fwQ||fwo.hit||!c.policy))continue;if(shown>600){cut+=rows.length;continue}shown+=rows.length;
+    const pol=c.policy?` · default <b style="color:${fwCol(c.policy)}">${esc(c.policy)}</b> <span class="m">${fwNum(c.p)} packets ${fwPps(fwRate.get(key))}</span>`:'';
+    h+=`<div class="nv-seg" data-chain="${esc(key)}" style="margin:0 0 12px"><h3>${esc(c.name)} <span class="m" style="font-weight:400;font-size:12px">${esc(c.table)} · IPv${c.fam}${pol}</span></h3>`;
+    if(rows.length)h+=`<table><tr><th>#</th><th>action</th><th>proto</th><th>source</th><th>destination</th><th>port</th><th>interface</th><th>match</th><th class="num">packets</th><th class="num">bytes</th><th class="num">now</th></tr>`+rows.map(([r,i])=>{const v=fwRate.get(r.key),k=c.fam+'|'+c.table+'|'+r.target,bad=/^(DROP|REJECT)$/.test(r.target);
+      return `<tr class="${v?(bad?'dropl':'live'):''}"><td class="m">${i}</td><td>${names.has(k)?`<a data-go="${esc(k)}">→ ${esc(r.target)}</a>`:!fwo.sys&&r.sys?`<a class="m" data-sys="${esc(k)}" title="show the Kubernetes chains">→ ${esc(r.target)}</a>`:`<b style="color:${fwCol(r.target||'')}">${esc(r.target||'—')}</b>`}</td><td>${esc(r.proto||'any')}</td><td>${esc(r.src||'any')}</td><td>${esc(r.dst||'any')}</td><td>${esc(r.dport||'')}${r.sport?' from '+esc(r.sport):''}</td><td>${r.in?'in '+esc(r.in):''} ${r.out?'out '+esc(r.out):''}</td><td class="brk">${esc(r.match||'')} ${r.args?`<span class="m">${esc(r.args)}</span>`:''}${r.comment?` <span class="m">${esc(r.comment)}</span>`:''}</td><td class="num">${fwNum(r.p)}</td><td class="num m">${fmtB(r.b)}</td><td class="num">${fwPps(v)}</td></tr>`}).join('')+'</table>';
+    else h+='<div class="nv-note">no rules, so the default applies</div>';
+    h+='</div>'}
+  if(cut)h+=`<div class="nv-note">${cut} more rules not shown: narrow it down with the search box.</div>`;
+  if(!shown&&!err&&!list.length)h+='<div class="nv-note">Nothing matches these filters.</div>';
+  if(x.changes.length)h+=`<div class="nv-seg"><h3>Recent rule changes</h3><table>${x.changes.map(c=>`<tr><td class="m">${new Date(c.ts*1000).toLocaleTimeString()}</td><td style="color:${c.op==='added'?'var(--ok)':'var(--bad)'}">${c.op}</td><td>${esc(c.chain)} <span class="m">${esc(c.table)} IPv${c.fam}</span></td><td class="brk">${esc(c.rule)}</td></tr>`).join('')}</table></div>`;
+  el.innerHTML=h;view.scrollTop=keep;
+  const at=k=>[...el.querySelectorAll('[data-chain]')].find(d=>d.dataset.chain===k),go=k=>{if(!at(k)){fwQ=k.split('|')[2].toLowerCase();$('fwq').value=k.split('|')[2];renderFw()}at(k)?.scrollIntoView({behavior:motion()?'smooth':'auto',block:'start'})};  // beyond the row limit: search for it
+  el.querySelectorAll('[data-go]').forEach(a=>a.onclick=()=>go(a.dataset.go));
+  el.querySelectorAll('[data-sys]').forEach(a=>a.onclick=async()=>{document.querySelector('[data-fw=sys]').checked=fwo.sys=true;await loadFw();go(a.dataset.sys)})}
+// ================= Wi-Fi nearby (acsd2 background scan on the main router) =================
+const wf=JSON.parse(localStorage.getItem('nettopo-wifi')||'{"b24":true,"b5":true,"b6":true,"ovl":false,"hid":true,"own":false,"stale":false}');
+const BANDS=[['2.4 GHz','b24',2400,2486],['5 GHz','b5',5160,5900],['6 GHz','b6',5940,7130]];
+function renderWifi(){const el=$('wifiview'),x=WIFI;if(!x||!x.networks){el.innerHTML='<div class="nv-note">No scan data yet: needs router_sources with ssh (and acsd2 on the router). Updates every 60 s.</div>';return}
+  const keep=el.scrollTop,byB=Object.fromEntries(BANDS.map(b=>[b[0],b])),worst=x.networks.find(n=>n.bssid===x.worst);
+  const show=n=>wf[byB[n.band]?.[1]]&&(!wf.ovl||n.relation!=='clear')&&(wf.hid||!n.hidden)&&(wf.own||!n.own)&&(wf.stale||!n.stale);
+  const list=x.networks.filter(show),cb=(k,t)=>`<label><input type="checkbox" data-wf="${k}" ${wf[k]?'checked':''}> ${t}</label>`;
+  const name=n=>n.hidden?'(hidden)':ssidName(n.ssid),dbmC=r=>r>=-60?'#f0616d':r>=-72?'#f5b942':'#8590a3';
+  const relC={'co-channel':'#f5b942',overlap:'#f0616d',clear:'#3ecf8e'};
+  let h=`<div style="display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin-bottom:12px">${cb('b24','2.4 GHz')}${cb('b5','5 GHz')}${cb('b6','6 GHz')}<span style="color:var(--line)">|</span>${cb('ovl','only overlapping my channel')}${cb('hid','hidden SSIDs')}${cb('own','my own mesh')}${cb('stale','stale (> 6 h)')}
+    <span class="nv-note" style="margin-left:auto">${list.length} of ${x.networks.length} shown · scan by the main router · updated ${Math.round(Date.now()/1000-x.ts)} s ago</span></div>`;
+  if(worst)h+=`<div class="nv-card" style="border-color:#f0616d;background:#f0616d12;margin-bottom:14px"><h4 class="badc">⚠ Interferes most: ${esc(name(worst))} <span class="m" style="font-weight:400;color:var(--mut)">${esc(worst.bssid)}</span></h4>
+    <div>${esc(worst.band)} · channel ${worst.channel}${worst.width>20?' ('+worst.width+' MHz)':''} · <b style="color:${dbmC(worst.rssi)}">${worst.rssi} dBm</b> · ${worst.relation} with your channel ${esc(x.radios[worst.band]?.label||'')} · ${Math.round(worst.overlap*100)}% spectral overlap</div>
+    <div class="nv-note">${worst.relation==='overlap'?'Partial overlap: your radio cannot decode its frames, so they are noise rather than shared airtime — the worst kind.':'Same channel: both networks share airtime and take turns.'} ${suggest(worst.band)}</div></div>`;
+  for(const [band,key,f0,f1] of BANDS){if(!wf[key])continue;const r=x.radios[band],bl=list.filter(n=>n.band===band);if(!r&&!bl.length)continue;
+    const wb=x.worst_per_band[band],W=1100,Hh=170,X=f=>20+(f-f0)/(f1-f0)*(W-40),Y=d=>Hh-22-Math.max(0,Math.min(1,(d+95)/65))*(Hh-40);
+    let g=`<line x1="20" y1="${Hh-22}" x2="${W-20}" y2="${Hh-22}" stroke="#3a4456"/>`;
+    const ticks=band==='2.4 GHz'?[1,2,3,4,5,6,7,8,9,10,11,12,13]:band==='5 GHz'?[36,52,64,100,116,132,149,165]:[1,33,65,97,129,161,193,225];
+    ticks.forEach(c=>{const fx=X(ch_f(band,c));g+=`<text x="${fx}" y="${Hh-6}" font-size="10" fill="#8590a3" text-anchor="middle">${c}</text>`});
+    if(r){const c=ch_f(band,r.channel);g+=`<rect x="${X(c-r.width/2)}" y="10" width="${X(c+r.width/2)-X(c-r.width/2)}" height="${Hh-32}" fill="#3ecf8e18" stroke="#3ecf8e" stroke-dasharray="4 3"/><text x="${X(c)}" y="22" font-size="11" fill="#3ecf8e" text-anchor="middle" font-weight="600">your ${esc(r.label)}</text>`}
+    for(const n of [...bl].sort((a,b)=>(a.bssid===wb)-(b.bssid===wb)||a.rssi-b.rssi)){const c=ch_f(band,n.channel),w2=Math.max(n.width,band==='2.4 GHz'?22:20),xa=X(c-w2/2),xb=X(c+w2/2),y=Y(n.rssi),top=n.bssid===x.worst,isw=n.bssid===wb;
+      const col=n.own?'#5aa9ff':top?'#f0616d':isw?'#f5b942':'#8590a3';
+      g+=`<path d="M${xa} ${Hh-22} Q${xa} ${y} ${(xa+xb)/2} ${y} Q${xb} ${y} ${xb} ${Hh-22}" fill="${col}${top||isw?'30':'10'}" stroke="${col}" stroke-width="${top||isw?2:1}" opacity="${top||isw||n.own?1:.6}"><title>${esc(name(n))} · ch ${n.channel} · ${n.rssi} dBm</title></path>`;
+      if(top||isw||n.rssi>-62)g+=`<text x="${(xa+xb)/2}" y="${y-4}" font-size="10" fill="${col}" text-anchor="middle">${esc(trunc(name(n),16))}</text>`}
+    h+=`<div class="nv-seg" style="margin-top:0;margin-bottom:12px"><h3>${band} · ${plural(bl.length,'network')}${r?` · you: channel ${esc(r.label)}`:''}</h3><div class="scx"><svg viewBox="0 0 ${W} ${Hh}" width="100%">${g}</svg></div></div>`}
+  h+=`<div class="scx"><table class="dt" style="width:100%;font-size:12px"><tr class="m"><td>SSID</td><td>BSSID</td><td>band</td><td>ch</td><td>width</td><td>signal</td><td>vs. my channel</td><td>overlap</td><td>interference</td><td>seen</td></tr>`;
+  const mx=Math.max(1,...list.map(n=>n.score));
+  for(const n of list){const top=n.bssid===x.worst,isw=x.worst_per_band[n.band]===n.bssid;
+    h+=`<tr style="${top?'background:#f0616d22':isw?'background:#f5b94214':''}"><td>${esc(name(n))}${top?' <span class="newb" style="background:#f0616d">interferes most</span>':isw?' <span class="newb" style="background:#b7791f">worst on '+esc(n.band)+'</span>':''}${n.own?' <span class="badge">mine</span>':''}</td>
+      <td class="m">${esc(n.bssid)}</td><td>${esc(n.band)}</td><td>${n.channel}</td><td>${n.width} MHz</td><td style="color:${dbmC(n.rssi)}">${n.rssi} dBm</td>
+      <td style="color:${relC[n.relation]}">${n.own?'—':n.relation}</td><td>${n.overlap?Math.round(n.overlap*100)+'%':''}</td>
+      <td><div style="height:6px;border-radius:3px;background:${top?'#f0616d':'#f5b942'};width:${Math.round(60*n.score/mx)}px"></div></td><td class="m">${n.age!=null?ago(Date.now()-n.age*1000):''}</td></tr>`}
+  const kx=[...el.querySelectorAll('.scx')].map(x=>x.scrollLeft);el.innerHTML=h+'</table></div>';el.scrollTop=keep;el.querySelectorAll('.scx').forEach((x,i)=>x.scrollLeft=kx[i]||0);
+  el.querySelectorAll('[data-wf]').forEach(c=>c.onchange=()=>{wf[c.dataset.wf]=c.checked;localStorage.setItem('nettopo-wifi',JSON.stringify(wf));renderWifi()})}
+function modemHtml(){const m=MODEM,col={ok:'#3ecf8e',warn:'#f5b942',bad:'#f0616d'},sm=m.summary||{},pv=m.private||{};
+  if(!m.reachable)return`<h3>cable signal</h3><div class="sub">no answer from the modem</div>`;
+  const ch=(m.channels||[]).slice().sort((a,b)=>(a.dir<b.dir?-1:1)||a.id-b.id);
+  let h=`<h3>cable signal (DOCSIS ${esc(m.docsis||'')})</h3><div class="sub">status <b style="color:${m.status==='operational'?col.ok:col.bad}">${esc(m.status||'unreachable')}</b> · ${m.bridge_mode?'bridge mode':'router mode → double NAT with '+esc((nodes.get('router')?.data.label)||'your router')} ·
+    overall <b style="color:${col[sm.health]||'#8590a3'}">${esc(sm.health||'?')}</b>${sm.uncorrected?` · ${sm.uncorrected} uncorrectable errors`:''}${sm.t3?` · ${sm.t3} T3 timeouts`:''}</div>
+    <div class="sub" style="font-size:11px">targets: downstream −7…+15 dBmV, SNR ≥ 35 dB · upstream 30…51 dBmV, no T3/T4 timeouts. Login extras: ${esc(pv.auth||'not configured')}${pv.auth==='busy'?' (someone is logged in to the modem web UI; retried every 10 min)':''}</div>`;
+  h+=`<table class="dt"><tr class="m"><td></td><td>ch</td><td>type</td><td>MHz</td><td>power</td><td>SNR</td><td>errors</td></tr>`+ch.map(c=>`<tr><td>${c.dir==='down'?'↓':'↑'}</td><td>${esc(c.id??'')}</td><td class="m">${esc(c.type)} ${esc((c.mod||'').replace('qam_','QAM'))}</td><td>${c.freq_mhz??''}${c.width_mhz?` <span class="m">/${c.width_mhz}</span>`:''}</td>
+    <td style="color:${col[c.health]}">${c.power!=null?c.power+' dBmV':'—'}</td><td>${c.snr?c.snr+' dB':''}</td><td class="m">${c.dir==='down'?(c.uncorrected||0)+' unc.':(c.t3?c.t3+' T3':'')}</td></tr>`).join('')+'</table>';
+  return h}
+function ch_f(b,c){return b==='2.4 GHz'?(c===14?2484:2407+5*c):(b==='6 GHz'?5950:5000)+5*c}
+function suggest(band){const x=WIFI,r=x.radios[band];if(!r)return'';const cands=band==='2.4 GHz'?[1,6,11]:band==='5 GHz'?(r.width>=80?[42,58,106,122,138,155]:[36,44,52,60,100,108,149,157]):[];if(!cands.length)return'';
+  const cost=c=>x.networks.filter(n=>n.band===band&&!n.own&&!n.stale&&n.rssi!=null).reduce((a,n)=>{const w2=Math.max(n.width,band==='2.4 GHz'?22:20),f=ch_f(band,c),g=ch_f(band,n.channel),ov=Math.max(0,Math.min(f+r.width/2,g+w2/2)-Math.max(f-r.width/2,g-w2/2));return a+(ov/w2)*10**(n.rssi/10)},0);
+  const now=cost(r.channel),best=cands.map(c=>[c,cost(c)]).sort((a,b)=>a[1]-b[1])[0];
+  return best&&best[0]!==r.channel&&best[1]<now*.6?`Quietest alternative: ${band==='5 GHz'&&r.width>=80?'center ':''}channel ${best[0]} (~${Math.round((1-best[1]/(now||1))*100)}% less interference).`:'Your current channel is already among the quietest.'}
+// ================= device table =================
+// ---- quick port scan (server connects to ~100 common TCP ports)
+const scans={},scannable=d=>d.zone==='lan'&&d.ip&&d.type!=='internet'&&d.type!=='modem'&&!demo;
+async function runScan(ip){if(scans[ip]?.busy)return;scans[ip]={...scans[ip],busy:true,error:null};refreshScan();
+  try{const r=await fetch('api/scan?ip='+encodeURIComponent(ip),{method:'POST',headers:{'X-Nettopo':'scan'}});
+    const x=await r.json().catch(()=>({error:'HTTP '+r.status}));scans[ip]=x.error?{...scans[ip],busy:false,error:x.error}:x}
+  catch(e){scans[ip]={...scans[ip],busy:false,error:String(e)}}refreshScan()}
+function refreshScan(){renderTable();if(selected?.kind==='node'&&panelTab==='ports')renderPanel()}
+function openTab(k){panelTab=k;trace=null;clearInterval(detailTimer);detailTimer=null;renderPanel()}
+function portsHtml(d){const x=scans[d.ip];let h=`<div style="margin:4px 0 10px"><button id="scanB" ${x?.busy?'disabled':''}>${x?.busy?'scanning…':x?.open?'scan again':'quick scan'}</button> <span style="color:var(--mut);font-size:12px">~100 common TCP ports, takes a few seconds</span></div>`;
+  if(x?.error)h+=`<div class="st-down">${esc(x.error)}</div>`;
+  if(!x?.open)return h;
+  h+=`<div class="sub">${x.open.length} open · ${x.closed} closed · ${x.silent} no answer · ${x.took} s · ${new Date(x.ts*1000).toLocaleTimeString()}</div>`;
+  if(x.open.length)return h+`<table class="dt"><tr class="m"><td>port</td><td>usual service</td><td></td></tr>`+x.open.map(p=>`<tr><td class="st-up">${p.port}</td><td>${esc(p.service)}</td><td>${p.web?`<a href="${p.web}://${esc(d.ip)}:${p.port}" target="_blank" rel="noopener noreferrer">open</a>`:''}</td></tr>`).join('')+`</table>`;
+  return h+`<div class="sub">${x.closed?'The device answered, but none of these ports is open.':'No answer on any port: the device is asleep, offline or its firewall drops everything.'}</div>`}
+let tabSort={k:'status',dir:1};
+function devRows(){return [...nodes.values()].filter(n=>n.data.zone==='lan'&&n.data.type!=='internet').map(n=>{const d=n.data,u=upLink.get(d.id)?.data;
+  return {n,d,status:d.status==='up'?0:d.status==='unknown'?1:2,label:String(d.label||''),ip:d.ip||'',ipn:(d.ip||'').split('.').map(x=>x.padStart(3,'0')).join('.'),os:OS_NAME[osOf(d)]||d.os,ap:u?nodes.get(u.source)?.data.label||'':'',ssid:d.ssid||'',sig:u?.signal_dbm??null,band:u?.band||(u?.kind==='wired'?'wired':''),lat:d.latency_ms??null,first:d.first_seen||0,newf:d.new}})}
+function renderTable(){if(sheetDrag)return;const body=$('devBody');if($('devBd').style.display==='none'){$('devCount').textContent=`(${devRows().length})`;return}
+  let rows=devRows().filter(r=>matchQ(r.n));const k=tabSort.k,dir=tabSort.dir;
+  rows.sort((a,b)=>{const A=k==='ip'?a.ipn:a[k],B=k==='ip'?b.ipn:b[k];if(A==null)return 1;if(B==null)return -1;return (A>B?1:A<B?-1:0)*dir||a.label.localeCompare(b.label)});
+  const nw=rows.filter(r=>r.newf).length,up=rows.filter(r=>r.d.status==='up').length;$('devCount').textContent=`${rows.length} · ${up} online${nw?` · ${nw} new`:''}`;
+  body.innerHTML=rows.map(r=>`<tr class="row${selected?.id===r.d.id?' sel':''}" data-id="${esc(r.d.id)}"><td><span class="sd" style="background:${stCol(r.d.status)}"></span></td><td title="${esc(r.d.hostname||'')}">${esc(r.label)}${r.newf?'<span class="newb">NEW</span>':''}</td><td>${esc(r.ip)}</td><td>${esc(r.os)}</td><td>${esc(r.ap)}</td><td>${esc(r.ssid)}</td>
+    <td style="color:${r.sig!=null?sigColor(Math.max(0,Math.min(100,(r.sig+90)*100/60))):'var(--mut)'}">${r.sig!=null?r.sig+' dBm':''} <span style="color:var(--mut)">${esc(r.band)}</span></td><td>${r.lat!=null?r.lat+' ms':''}</td><td style="color:var(--mut)">${r.first?new Date(r.first*1000).toLocaleDateString():'—'}</td><td>${scannable(r.d)?`<button class="sc" title="quick port scan">${scans[r.d.ip]?.busy?'…':'scan'}</button>`:''}</td></tr>`).join('')}
+$('devBody').addEventListener('click',e=>{const tr=e.target.closest('tr');if(!tr)return;const n=nodes.get(tr.dataset.id);if(!n)return;select({kind:'node',id:n.data.id});if(e.target.closest('.sc')){openTab('ports');runScan(n.data.ip);return}focusNode(n)});
+document.querySelectorAll('#devtab th[data-k]').forEach(th=>th.onclick=()=>{const k=th.dataset.k;tabSort=tabSort.k===k?{k,dir:-tabSort.dir}:{k,dir:1};renderTable()});
+$('q').addEventListener('input',renderTable);setInterval(renderTable,2000);
+let last=performance.now();
+function frame(now){const dt=Math.min(.1,(now-last)/1000);last=now;if(curView==='map'&&!sheetDrag){step();updatePackets(dt);draw()}requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+
+// ================= interaction =================
+let drag=null,hoverZone=null;
+function hitNode(wx,wy){let best=null;for(const n of nodes.values()){if(!visible(n))continue;if(n.data.type==='k8s-ingress'){if(Math.abs(n.x-wx)<ING_W/2&&Math.abs(n.y-wy)<ING_H/2)best=n;continue}const r=SIZE(n.data)+4;if((n.x-wx)**2+(n.y-wy)**2<r*r)best=n}return best}
+function hitLink(wx,wy){let best=null,bd=7/view.k;for(const l of links.values()){const a=nodes.get(l.data.source),b=nodes.get(l.data.target);if(!a||!b||!visible(a)||!visible(b))continue;
+  const pts=ptsOf(l);if(!pts)continue;for(let i=1;i<pts.length;i++){const [ax,ay]=pts[i-1],[bx,by]=pts[i];
+  const dx=bx-ax,dy=by-ay,L=dx*dx+dy*dy||1,u=Math.max(0,Math.min(1,((wx-ax)*dx+(wy-ay)*dy)/L)),d=Math.hypot(ax+u*dx-wx,ay+u*dy-wy);if(d<bd){bd=d;best=l}}}return best}
+// near: a finger is less exact than a mouse, so take the closest device within 22 px
+function hitTouch(wx,wy){const e=hitNode(wx,wy);if(e)return e;let best=null,bd=22/view.k;for(const n of nodes.values()){if(!visible(n))continue;const d=Math.hypot(n.x-wx,n.y-wy);if(d<bd){bd=d;best=n}}return best}
+const fingers=new Map();let pinch=null;
+function zoomAt(sx,sy,k){const [wx,wy]=toWorld(sx,sy);view.k=Math.max(.15,Math.min(4,k));view.x=sx-W/2-wx*view.k;view.y=sy-H/2-wy*view.k}
+function pinchNow(){const [a,b]=[...fingers.values()];return{x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.hypot(a.x-b.x,a.y-b.y)||1}}
+cv.addEventListener('pointerdown',e=>{const touch=e.pointerType==='touch';if(touch)document.activeElement?.blur?.();
+  fingers.set(e.pointerId,{x:e.clientX,y:e.clientY});cv.setPointerCapture(e.pointerId);
+  if(fingers.size===2){clearTimeout(drag?.hold);if(drag?.grab&&drag.moved)drop(drag);drag=null;pinch=pinchNow();return}
+  if(fingers.size>2)return;
+  const [wx,wy]=toWorld(e.clientX,e.clientY),n=(touch?hitTouch:hitNode)(wx,wy),zone=n?null:hitZone(wx,wy,touch);
+  const d=drag={node:n,zone,wx,wy,grab:!!(n||zone)&&!touch,touch,sx:e.clientX,sy:e.clientY,vx:view.x,vy:view.y,moved:false};cv.classList.add('drag');
+  if(touch&&(n||zone))d.hold=setTimeout(()=>{if(drag===d&&!d.moved){d.grab=true;navigator.vibrate?.(15)}},350)}); // touch: hold a device or a title bar to move it, else you pan
+addEventListener('pointermove',e=>{const [wx,wy]=toWorld(e.clientX,e.clientY);
+  if(fingers.has(e.pointerId))fingers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pinch){if(fingers.size<2||!fingers.has(e.pointerId))return;const q=pinchNow();view.x+=q.x-pinch.x;view.y+=q.y-pinch.y;zoomAt(q.x,q.y,view.k*q.d/pinch.d);pinch=q;return}
+  if(!drag){if(e.pointerType==='touch')return;const n=hitNode(wx,wy);hover=n?null:hitLink(wx,wy);hoverZone=n||hover||e.target!==cv?null:hitZone(wx,wy);cv.style.cursor=n||hover?'pointer':hoverZone?'move':'grab';return}
+  if(!fingers.has(e.pointerId))return;
+  if(Math.abs(e.clientX-drag.sx)+Math.abs(e.clientY-drag.sy)>(drag.touch?10:3))drag.moved=true;
+  if(!drag.moved)return;
+  if(drag.grab&&drag.zone){moveZone(drag.zone,wx-drag.wx,wy-drag.wy);drag.wx=wx;drag.wy=wy}else if(drag.grab){drag.node.x=wx;drag.node.y=wy}else{view.x=drag.vx+e.clientX-drag.sx;view.y=drag.vy+e.clientY-drag.sy}});
+function drop(d){if(d.zone)saveZones();else d.node.pinned=true;savePos()} // savePos: devices placed by hand moved along with their box
+function release(e){if(!fingers.delete(e.pointerId))return;
+  if(pinch){if(fingers.size<2){pinch=null;const f=[...fingers.values()][0];cv.classList.remove('drag');
+    if(f)drag={node:null,grab:false,touch:true,sx:f.x,sy:f.y,vx:view.x,vy:view.y,moved:true}}return} // the finger that stays down keeps panning
+  if(!drag)return;const d=drag;drag=null;clearTimeout(d.hold);cv.classList.remove('drag');
+  if(d.grab&&d.moved)drop(d);
+  if(!d.moved&&!(d.touch&&d.grab)&&e.type==='pointerup'){const [wx,wy]=toWorld(e.clientX,e.clientY),n=d.node,l=n?null:hitLink(wx,wy);select(n?{kind:'node',id:n.data.id}:l?{kind:'link',id:l.data.id}:null)}}
+addEventListener('pointerup',release);addEventListener('pointercancel',release);
+cv.addEventListener('contextmenu',e=>{if(fingers.size)e.preventDefault()});
+cv.addEventListener('dblclick',e=>{const [wx,wy]=toWorld(e.clientX,e.clientY),n=hitNode(wx,wy);if(n){n.pinned=false;savePos();return}
+  const z=hitZone(wx,wy);if(z){moveZone(z,-zoneOff[z][0],-zoneOff[z][1]);saveZones();savePos()}}); // double-click: back to its own place
+cv.addEventListener('wheel',e=>{e.preventDefault();zoomAt(e.clientX,e.clientY,view.k*Math.exp(-e.deltaY*.0015))},{passive:false});
+function savePos(){const o={};for(const [id,n] of nodes)if(n.pinned)o[id]=[Math.round(n.x),Math.round(n.y)];localStorage.setItem(posKey(),JSON.stringify(o))}
+let fitAll=false;
+function fit(){const ph=phone.matches,a=[...nodes.values()].filter(n=>visible(n)&&(!ph||fitAll||n.data.zone==='lan'));if(!a.length)return;let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+  for(const n of a){const X=n.tx??n.x,Y=n.ty??n.y;x0=Math.min(x0,X);y0=Math.min(y0,Y);x1=Math.max(x1,X);y1=Math.max(y1,Y)}
+  if(ph){view.k=Math.max(.08,Math.min(1.6,W/(x1-x0+(fitAll?330:130)),(H-160)/(y1-y0+150)));view.x=-(x0+x1)/2*view.k;view.y=-(y0+y1)/2*view.k-26;return}
+  view.k=Math.min(1.6,Math.min(W/(x1-x0+260),(H-150)/(y1-y0+260)));view.x=-(x0+x1)/2*view.k;view.y=-(y0+y1)/2*view.k-10}
+// phone: show the whole traced path in the space above the panel
+function focusTrace(){const pts=phone.matches&&trace&&tracePts();if(!pts)return;const X=pts.map(p=>p[0]),Y=pts.map(p=>p[1]),x0=Math.min(...X),x1=Math.max(...X),y0=Math.min(...Y),y1=Math.max(...Y);
+  const top=document.querySelector('header').offsetHeight,h=$('panel').getBoundingClientRect().top-top;
+  view.k=Math.max(.08,Math.min(1.2,W/(x1-x0+150),h/(y1-y0+130)));view.x=-(x0+x1)/2*view.k;view.y=top+h/2-H/2-((y0+y1)/2+15)*view.k}
+// centre a device; on a phone above the sheet with its details
+function focusNode(n){if(phone.matches)view.k=Math.max(view.k,.8);view.x=-n.x*view.k;view.y=-n.y*view.k-(phone.matches?H*.22:0)}
+$('fit').onclick=()=>{fitAll=!fitAll;fit()}; // phone: switches between the home network and everything
+$('menuB').onclick=()=>document.body.classList.toggle('menu');
+cv.addEventListener('pointerdown',()=>document.body.classList.remove('menu'));
+phone.addEventListener('change',()=>setTimeout(fit,100));
+$('relayout').textContent='reset layout';$('relayout').onclick=()=>{localStorage.removeItem(posKey());localStorage.removeItem(posKey()+'-zones');saved={};zoneOff=loadZones();for(const n of nodes.values()){n.pinned=false;n.tx=n.ty=null}layoutDirty=true;setTimeout(fit,600)};
+$('q').addEventListener('keydown',e=>{if(e.key!=='Enter')return;const n=[...nodes.values()].find(n=>visible(n)&&matchQ(n));if(n){select({kind:'node',id:n.data.id});focusNode(n)}});
+addEventListener('keydown',e=>{if(e.key==='Escape')select(null)});
+setTimeout(fit,1200);
+$('motion').addEventListener('change',()=>{localStorage.setItem('nettopo-motion',$('motion').checked?'1':'0')});
+// off for whoever asked their system for less movement; ticking the box turns it back on
+$('motion').checked=(localStorage.getItem('nettopo-motion')||(matchMedia('(prefers-reduced-motion:reduce)').matches?'0':'1'))==='1';
+
+// ================= details panel =================
+function select(s){if(s?.id!==selected?.id){panelTab='overview';trace=null;clearInterval(detailTimer);detailTimer=null}selected=s;$('panel').style.display=s?'flex':'none';if(s){if(phone.matches)panelWin.front();renderPanel()}}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const row=(k,v)=>v==null||v===''||v===false?'':`<tr><td>${k}</td><td>${v}</td></tr>`;
+const sigRow=d=>d?.signal_dbm!=null?row('Signal',`${d.signal_dbm} dBm · ${d.quality}%${d.band?' · '+esc(d.band):''}<div class="bar"><i style="width:${d.quality}%;background:${sigColor(d.quality)}"></i></div>`):'';
+const SKIP=new Set(['ssid','wifi_if','ssid_node','first_seen','last_seen','new','cert','reason','objects','services','middlewares','secret','issuer','host','namespace','kind','tls','entrypoints','name','id','label','type','status','source','ip','mac','latency_ms','parent','link','wifi','zone','os','brand','hostname','vendor','pod_list','hosts','rssi','band','model','os_image','kubelet','kernel','runtime','cpu','memory','roles','pods_running','pods_total','ingress','open_ports','os_source','state','ttl','router_seen','k8s_node','nodes','namespaces','pods','ready','os_hint']);
+// Windows: drag the handle to move, drag an edge or corner to resize, double-click the handle to put it back.
+// Place and size are remembered per browser and always stay inside the page. On a phone they are bottom sheets: the handle sets the height.
+// With a `body` the window folds: click the grip; title(folded) names it.
+// While a finger drags a sheet it only slides (transform): no new layout per movement, and the map waits until it is released.
+let sheetDrag=false;
+function win(p,key,{handles,grip,body,title,startFolded,onFold,minW=220,minH=90,maxVh=1,close}){let pos=null,sheet=null,off=null,moved=false;const num=Number.isFinite;p.classList.add('win');
+  try{const v=JSON.parse(localStorage.getItem(key));if(num(v?.x)&&num(v?.y))pos=v;sheet=+localStorage.getItem(key+'-sheet')||null}catch{}
+  for(const d of['n','s','e','w','nw','ne','sw','se']){const z=document.createElement('div');z.className='rz rz-'+d;z.dataset.dir=d;p.append(z)}
+  const save=()=>{try{pos?localStorage.setItem(key,JSON.stringify(pos)):localStorage.removeItem(key);sheet?localStorage.setItem(key+'-sheet',sheet):localStorage.removeItem(key+'-sheet')}catch{}};
+  const clamp=(v,a,b)=>Math.max(a,Math.min(v,Math.max(a,b)));
+  const folded=()=>body?.style.display==='none';
+  const place=()=>{if(off?.max)return;const st=p.style,ph=phone.matches;p.classList.toggle('sized',!ph&&!!pos?.w);
+    if(ph||!pos){st.left=st.top=st.right=st.bottom=st.width=st.height=st.maxHeight='';if(ph&&sheet&&!folded()&&close){st.height=Math.round(sheet*innerHeight)+'px';st.maxHeight='calc(100% - var(--top) - var(--nav))'}return}
+    if(!p.offsetWidth)return;st.width=pos.w?Math.min(pos.w,innerWidth-8)+'px':'';
+    const f=folded(),x=clamp(pos.x,4,innerWidth-p.offsetWidth-4),y=clamp(pos.y,4,innerHeight-(f?p.offsetHeight+4:Math.min(pos.h||180,180)));
+    st.left=x+'px';st.top=y+'px';st.right=st.bottom='auto';
+    st.height=pos.h&&!f?Math.min(pos.h,innerHeight-y-4)+'px':'';st.maxHeight=pos.h?'none':Math.min(innerHeight-y-8,innerHeight*maxVh)+'px'};
+  const front=()=>document.querySelectorAll('.win').forEach(w=>w.classList.toggle('front',w===p));
+  const pin=()=>{if(!phone.matches&&pos&&p.offsetWidth){const r=p.getBoundingClientRect();pos={...pos,x:r.left,y:r.top};save()}}; // keep it where it is shown now
+  const show=f=>{body.style.display=f?'none':'';p.classList.toggle('folded',f);grip.setAttribute('aria-expanded',!f);title(f)};
+  const fold=f=>{if(!f)pin();show(f);onFold?.();place()}; // folding goes back to your spot, even if opening had to move it to fit
+  if(body){grip.addEventListener('click',()=>{if(!moved)fold(!folded())}); // the click that ends a drag does not fold
+    grip.tabIndex=0;grip.setAttribute('role','button');show(!!startFolded); // no pin() yet: the window is not at its saved place
+    grip.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();fold(!folded())}})}
+  p.addEventListener('pointerdown',()=>{moved=false;front()},true);
+  p.addEventListener('pointerdown',e=>{if(e.button)return;const dir=e.target.dataset?.dir,ph=phone.matches;
+    if(!dir&&(e.target.closest('button,a,input,select')||!e.target.closest(ph?'#'+grip.id:handles)))return;if(ph&&!close)return;
+    const r=p.getBoundingClientRect();off={dir,ph,r,id:e.pointerId,sx:e.clientX,sy:e.clientY,on:false};if(e.pointerType==='mouse')e.preventDefault()});
+  addEventListener('pointermove',e=>{if(!off||e.pointerId!==off.id)return;const dx=e.clientX-off.sx,dy=e.clientY-off.sy,{r,dir}=off;
+    if(!off.on){if(Math.hypot(dx,dy)<(off.ph?6:3))return;off.on=moved=true;p.setPointerCapture(e.pointerId);p.classList.add('drag'); // capture only once really dragging, else double-click never reaches the grip
+      if(off.ph){if(folded())fold(false);p.style.height=Math.round(.85*innerHeight)+'px';p.style.maxHeight='calc(100% - var(--top) - var(--nav))';off.max=p.offsetHeight;sheetDrag=true}}
+    if(off.ph){off.h=off.r.height-dy;p.style.transform=`translate3d(0,${off.max-clamp(off.h,40,off.max)}px,0)`;return}
+    if(!dir){pos={...pos,x:r.left+dx,y:r.top+dy};place();return}
+    let l=r.left,t=r.top,R=r.right,b=r.bottom;
+    if(dir.includes('w'))l=clamp(l+dx,4,R-minW);if(dir.includes('e'))R=clamp(R+dx,l+minW,innerWidth-4);
+    const v=!folded();if(v&&dir.includes('n'))t=clamp(t+dy,4,b-minH);if(v&&dir.includes('s'))b=clamp(b+dy,t+minH,innerHeight-4);
+    pos={x:l,y:t,w:R-l,h:v&&/[ns]/.test(dir)?b-t:pos?.h};place()});
+  p.addEventListener('touchmove',e=>{if(off&&(off.on||off.ph))e.preventDefault()},{passive:false}); // else the browser sees a scroll fling and swallows the next tap
+  const end=e=>{if(!off||e.pointerId!==off.id)return;const o=off;off=null;if(!o.on)return;p.classList.remove('drag');
+    if(o.ph){sheetDrag=false;p.style.transform='';sheet=clamp(o.h,40,o.max)/innerHeight;if(o.h<110){sheet=null;close()}save();place();if(selected)renderPanel();renderTable();return}
+    const r=p.getBoundingClientRect();pos={...pos,x:r.left,y:r.top};save()};
+  addEventListener('pointerup',end);p.addEventListener('pointercancel',end);p.addEventListener('lostpointercapture',e=>{if(e.target===p)end(e)}); // not when a finger moves over from the handle to the window
+  grip.addEventListener('dblclick',e=>{if(e.target.closest('button'))return;pos=sheet=null;save();place()});
+  new ResizeObserver(place).observe(p);addEventListener('resize',place);place();
+  return{front,fold}}
+const panelWin=win($('panel'),'nettopo-panel',{handles:'#pgrip,h2,.sub',grip:$('pgrip'),minW:260,minH:140,close:()=>select(null)});
+const devWin=win($('devtab'),'nettopo-devtab',{handles:'.hd',grip:$('devHd'),body:$('devBd'),minW:300,minH:110,maxVh:.46,close:()=>devWin.fold(true),
+  startFolded:phone.matches||!localStorage.getItem('nettopo-devtab-open'), // folded, so it does not cover the map; a computer remembers that you opened it
+  title:f=>{$('devHd').firstChild.textContent=(f?'▸':'▾')+' Devices ';$('devHint').textContent=f?'drag to move · click to open':'drag to move · edges resize · click to collapse'},
+  onFold:()=>{renderTable();if(!phone.matches)localStorage.setItem('nettopo-devtab-open',$('devBd').style.display?'':'1')}});
+win($('legend'),'nettopo-legend',{handles:'#legHead',grip:$('legHead'),body:$('legBody'),minW:150,minH:70,startFolded:true,title:f=>$('legHead').textContent='legend '+(f?'▸':'▾')});
+// ---- installable app
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();const b=$('instB');b.style.display='block';b.onclick=async()=>{b.style.display='none';e.prompt()}});
+function renderPanel(){let h='';const kb=document.activeElement?.matches(':focus-visible')?document.activeElement.dataset.tab:''; // the tab a keyboard is on, kept through updates
+  if(selected.kind==='node'){const n=nodes.get(selected.id);if(!n)return select(null);const d=n.data;
+    const conns=[...links.values()].filter(l=>l.data.source===d.id||l.data.target===d.id),up=conns.find(l=>l.data.target===d.id&&l.data.kind!=='hosts');
+    h=`<h2><canvas id="pic" width="56" height="56" style="width:28px;height:28px"></canvas>${esc(d.label||d.id)}</h2><div class="sub">${esc(d.type)}<span class="badge st-${d.status}">● ${d.status}</span><span class="badge">${esc(OS_NAME[osOf(d)]||d.os)}</span><span class="badge">${esc(d.zone==='k8s'?'kubernetes':'physical')}</span></div>`;
+    const tabbed=d.zone==='lan'&&d.ip&&d.type!=='internet'&&d.type!=='modem';
+    $('panel').classList.toggle('wide',tabbed&&panelTab!=='overview');
+    if(tabbed){h+=`<div class="tabs">`+[['overview','Overview'],['trace','Trace'],...(features.sessions?[['sessions','TCP sessions']]:[]),...(features.adguard?[['dns','DNS queries']]:[]),...(scannable(d)?[['ports','Ports']]:[])].map(([k,t])=>`<button data-tab="${k}" class="${panelTab===k?'on':''}">${t}${k==='ports'||k!=='overview'&&detail[d.ip]?' '+tabCount(k,d.ip):''}</button>`).join('')+`</div>`}
+    if(tabbed&&panelTab==='trace'){const pb=$('pbody');if($('traceTo')&&pb.dataset.trace===d.id)return updateTrace(d);pb.dataset.trace=d.id;pb.innerHTML=h+traceShell();wireTabs(d,kb);wireTrace();updateTrace(d);focusTrace();const g=$('pic').getContext('2d');g.translate(28,28);devIcon(g,d,44);return}
+    if(tabbed&&panelTab!=='overview'){h+=panelTab==='ports'?portsHtml(d):detailHtml(d);$('pbody').innerHTML=h;wireTabs(d,kb);const g=$('pic').getContext('2d');g.translate(28,28);devIcon(g,d,44);return}
+    if(d.zone==='lan'){h+=`<table>`+row('Hostname',d.hostname&&esc(d.hostname))+row('IP',d.ip&&esc(d.ip))+row('MAC',d.mac&&esc(d.mac))+row('Vendor',d.vendor&&esc(d.vendor))+row('Model',d.model&&esc(d.model))+
+      row('OS',esc(OS_NAME[osOf(d)]||d.os)+(d.os_source?` <span class="badge">via ${esc(d.os_source)}</span>`:''))+row('Open ports',d.open_ports?.length?esc(d.open_ports.join(', ')):null)+
+      row('Latency',d.latency_ms!=null?d.latency_ms+' ms':(d.ip?'no reply':null))+row('Neighbour state',d.state&&esc(d.state))+
+      row('Connected to',up&&`${esc(nodes.get(up.data.source)?.data.label||up.data.source)} · ${up.data.kind}`)+row('SSID',d.ssid&&`<b>${esc(d.ssid)}</b> <span class="badge">${esc(d.wifi_if||'')}</span>`)+sigRow(up?.data)+row('Bitrate',up?.data.bitrate&&esc(up.data.bitrate))+
+      row('Traffic',up&&(up.data.rx_bps||up.data.tx_bps)?`↓ ${fmtRate(up.data.rx_bps)} &nbsp; ↑ ${fmtRate(up.data.tx_bps)}`:null)+
+      row('Kubernetes',d.k8s_node&&`runs node <b>${esc(d.k8s_node)}</b>`)+row('First seen',d.first_seen?new Date(d.first_seen*1000).toLocaleString()+(d.new?' <span class="newb">NEW</span>':''):'before tracking started')+row('Last seen',d.last_seen&&new Date(d.last_seen*1000).toLocaleString())+row('Seen via',esc(d.source))+
+      row('Clients',['router','ap','switch'].includes(d.type)?conns.filter(l=>l.data.source===d.id).length:null)+
+      Object.entries(d).filter(([k])=>!SKIP.has(k)).map(([k,v])=>row(esc(k),esc(typeof v==='object'?JSON.stringify(v):v))).join('')+
+      (d.wifi?Object.entries(d.wifi).map(([k,v])=>row('wifi '+esc(k),esc(v))).join(''):'')+`</table>`;
+      if(['router','ap'].includes(d.type)){const cl=conns.filter(l=>l.data.source===d.id).map(l=>({l:l.data,n:nodes.get(l.data.target)?.data})).filter(x=>x.n);
+        h+=`<h3>connected devices (${cl.length})</h3><table class="pods">`+cl.map(({l,n})=>`<tr><td>${esc(n.label)}</td><td>${esc(n.ip||'')}</td><td style="color:${sigColor(l.quality)}">${l.signal_dbm!=null?l.signal_dbm+' dBm':l.kind}</td></tr>`).join('')+`</table>`}
+      if(d.type==='modem'&&MODEM)h+=modemHtml();
+      h+=`<h3>latency · last 2 min</h3><canvas class="spark" id="sp"></canvas>`}
+    else if(d.type==='k8s-ingress'){const c=d.cert||{};h+=`<table>`+row('Host',`<a href="https://${esc(d.host)}" target="_blank">${esc(d.host)}</a>`)+row('HTTPS',d.tls?'yes':'<b class="st-down">no TLS section</b>')+
+      row('Certificate',`<span class="st-${d.status}">${esc(d.reason)}</span>`)+row('Issuer',c.issuer&&esc(c.issuer))+row('Expires',c.not_after&&esc(c.not_after))+row('TLS secret',d.secret&&esc(d.secret))+row('Cluster issuer',d.issuer&&esc(d.issuer))+
+      row('Namespace',esc(d.namespace))+row('Objects',(d.objects||[]).map(esc).join('<br>'))+row('Backends',(d.services||[]).map(esc).join('<br>'))+row('Middlewares',d.middlewares&&esc(d.middlewares).replace(/,/g,'<br>'))+`</table>`}
+    else if(d.type==='k8s-ns'){h+=`<table>`+row('Pods',`${d.pods_running}/${d.pods_total} running`)+row('Ingress hosts',(d.hosts||[]).map(x=>`<a href="https://${esc(x)}" target="_blank">${esc(x)}</a>`).join('<br>'))+`</table>
+      <h3>pods</h3><table class="pods">`+(d.pod_list||[]).map(p=>`<tr><td>${esc(p.name)}</td><td class="st-${p.phase==='Running'||p.phase==='Succeeded'?'up':'down'}">${esc(p.phase)}</td><td>${esc(p.ready)}</td><td title="restarts">↻${p.restarts}</td></tr>`).join('')+`</table>`}
+    else{h+=`<table>`+row('IP',d.ip&&esc(d.ip))+row('Roles',d.roles?.join(', '))+row('OS image',d.os_image&&esc(d.os_image))+row('Kernel',d.kernel&&esc(d.kernel))+row('Kubelet',d.kubelet&&esc(d.kubelet))+row('Runtime',d.runtime&&esc(d.runtime))+row('CPU',d.cpu)+row('Memory',d.memory&&esc(d.memory))+row('Nodes',d.nodes)+row('Namespaces',d.namespaces)+row('Pods',d.pods)+
+      row('Physical host',conns.find(l=>l.data.kind==='hosts')&&esc(nodes.get(conns.find(l=>l.data.kind==='hosts').data.source)?.data.label))+`</table>`}
+    $('pbody').innerHTML=h;if(d.zone==='lan')wireTabs(d,kb);const g=$('pic').getContext('2d');g.translate(28,28);
+    if(d.type==='k8s-ingress')drawLogo(g,d,44,()=>{if(selected?.id===d.id)renderPanel()});
+    else if(d.zone==='k8s')icon(g,d.type==='k8s-ns'||d.type==='k8s-cluster'?'k8s':d.type==='k8s-node'?'linux':osOf(d),44);
+    else devIcon(g,d,44);if($('sp'))spark('n:'+d.id,'#5aa9ff',' ms');
+  }else{const l=links.get(selected.id);if(!l)return select(null);const d=l.data,a=nodes.get(d.source)?.data,b=nodes.get(d.target)?.data;
+    h=`<h2>${esc(a?.label||d.source)} ⇄ ${esc(b?.label||d.target)}</h2><div class="sub">${esc(d.kind)} link</div><table>`+row('Label',d.label&&esc(d.label))+sigRow(d)+row('Bitrate',d.bitrate&&esc(d.bitrate))+
+      row('Down (→ '+esc(b?.label||'')+')',fmtRate(d.rx_bps))+row('Up',fmtRate(d.tx_bps))+row('Interface',d.iface&&esc(d.iface))+`</table><h3>throughput</h3><canvas class="spark" id="sp"></canvas>`+
+      (d.signal_dbm!=null?`<h3>signal dBm</h3><canvas class="spark" id="sp2"></canvas>`:'');
+    $('pbody').innerHTML=h;spark('l:'+d.id,'#ffb86b','',fmtRate);if(d.signal_dbm!=null)spark('s:'+d.id,sigColor(d.quality),' dBm',null,'sp2')}}
+// ---- trace: hop-by-hop path + checks, highlighted on the map (tests/test_trace.js runs this block)
+let trace=null,traceTo='internet';
+const N=id=>nodes.get(id)?.data;
+const nodeOf=t=>[...nodes.values()].map(n=>n.data).find(x=>x.type===t);
+function upOf(id){for(const l of links.values())if(l.data.target===id&&['wired','wireless','seen','wan'].includes(l.data.kind))return l.data}
+// the device and everything it hangs off, up to the main router: [{id,link to the next one}]
+function chain(id,pastRouter){const out=[];for(let cur=id;cur&&N(cur)&&!out.some(x=>x.id===cur);){const u=!pastRouter&&N(cur).type==='router'?null:upOf(cur);out.push({id:cur,link:u});cur=u?.source}return out}
+// path between two devices in the same subnet: up to the first router/access point they share, then down
+function lanPath(a,b,viaRouter){const A=chain(a),B=chain(b),i=viaRouter?A.length-1:A.findIndex(x=>B.some(y=>y.id===x.id));if(i<0)return null;
+  const j=B.findIndex(y=>y.id===A[i].id);if(j<0)return null;
+  return {turn:A[i].id,up:A.slice(0,i).map(x=>({id:x.link.source,link:x.link,down:false})),down:B.slice(0,j).reverse().map(x=>({id:x.id,link:x.link,down:true}))}}
+const netOf=ip=>(STATE_NET?.lans||[]).find(l=>l.subnet&&ip&&inCidr(ip,l.subnet));
+function stepHop({id,link:u,down}){const child=N(u.target),top=N(u.source),infra=['ap','switch','router'].includes(child.type),r=u.signal_dbm;
+  const st=u.kind==='seen'||r!=null&&r<-75?'bad':r!=null&&r<-67?'warn':'ok',dir=down?`${top.label} → ${child.label}`:`${child.label} → ${top.label}`;
+  if(u.kind==='seen')return{st,id,t:dir,d:'not connected now; position is the last one the router remembers'};
+  if(u.backhaul==='unknown')return{st,id,t:`Mesh link ${dir}`,d:'cable or Wi-Fi not known (add every mesh node to ssid_sources to see it)'};
+  if(u.kind==='wireless')return{st,id,t:`${infra?'Mesh link':'Wi-Fi'} ${dir}`,d:[!infra&&child.ssid&&'SSID '+child.ssid,infra&&'Wi-Fi backhaul',u.band,r!=null?r+' dBm':!infra&&'signal unknown'].filter(Boolean).join(' · ')+(st==='warn'?' — weak, expect retries':st==='bad'?' — very weak, likely drops/slow':'')};
+  return{st,id,t:`${infra?'Mesh link':'Cable'} ${dir}`,d:infra?'cable backhaul':'wired'}}
+// first policy rule of the router (ip rule, in order) that decides where this device's internet traffic goes
+function policyOf(ip,net){for(const l of net.rules||[]){const m=l.match(/^\s*\d+:\s+from (\S+) lookup (\S+)\s*$/);if(!m||m[1]!=='all'&&!inCidr(ip,m[1]))continue;
+    if(/^(wgc|ovpnc)\d/.test(m[2]))return m[2];if(m[2]==='main'||/^wan\d/.test(m[2]))return null}
+  return null}
+const PRIVATE=ip=>['10.0.0.0/8','172.16.0.0/12','192.168.0.0/16'].some(c=>inCidr(ip,c));
+const middlewares=ing=>(ing.middlewares||'').split(',').map(x=>x.trim().replace(/@.*/,'')).filter(Boolean);
+const allowOf=ing=>middlewares(ing).filter(x=>/only|allow|whitelist/i.test(x));
+function computeTrace(d,to){const net=STATE_NET||{},lan=netOf(d.ip)||(net.lans||[])[0],hops=[{st:d.status==='down'?'bad':'ok',id:d.id,t:d.label,d:`${d.ip||''} · ${OS_NAME[osOf(d)]||''}${d.status==='down'?' — offline / not connected now':''}`}],ids=[d.id];
+  const go=steps=>steps.forEach(s=>{ids.push(s.id);hops.push(stepHop(s))});
+  // to another device in the house -> did we get there
+  const toDevice=t=>{if(t.id===d.id)return true;const tl=netOf(t.ip),routed=!!(tl&&lan&&tl.subnet!==lan.subnet),p=lanPath(d.id,t.id,routed);
+    if(!p){hops.push({st:'bad',t:`No known path to ${t.label}`,d:'nettopo does not know which router one of the two is connected to'});return false}
+    go(p.up);const iso=!routed&&d.ssid&&d.ssid===t.ssid&&upOf(d.id)?.kind==='wireless'&&(lan?.members||[]).some(m=>m.ssid===d.ssid&&m.isolate);
+    if(p.turn!==d.id&&p.turn!==t.id)hops.push({st:iso?'bad':'ok',id:p.turn,t:`${routed?'Routed':'Switched'} by ${N(p.turn).label}`,d:routed?`${lan.subnet} → ${tl.subnet}; the router's firewall decides what may pass`:`same subnet ${lan?.subnet||''}, so no routing or NAT${iso?' · AP isolation is ON for '+d.ssid+': its clients cannot reach each other':''}`});
+    go(p.down);return true};
+  const target=to.startsWith('dev:')?N(to.slice(4)):null;
+  if(to==='internet'||target?.type==='modem'){
+    const all=chain(d.id,true),k=all.findIndex(x=>N(x.id).type==='router'),inside=k<0?all:all.slice(0,k+1),r=N(inside[inside.length-1].id);
+    go(inside.slice(0,-1).map(x=>({id:x.link.source,link:x.link,down:false})));
+    if(k<0)hops.push({st:'warn',t:'No main router on the map',d:'the rest of the path is not known'});
+    else{const w=net.wan||{},vpn=target?null:policyOf(d.ip,net);
+      if(vpn){const x=(net.tunnels||[]).find(v=>v.iface===vpn),rule=(net.vpn_rules||[]).find(v=>v.enabled&&(v.iface||'').toLowerCase()===vpn),live=x?.handshake_age!=null&&x.handshake_age<300;
+        hops.push({st:!x?'ok':x.enabled&&live?'ok':'bad',id:r.id,t:`VPN ${x?.desc||vpn}${rule?.name?` (rule "${rule.name}")`:''}`,d:x?`tunnel ${x.addr||''} → ${x.endpoint||''} · last handshake ${x.handshake_age!=null?x.handshake_age+' s ago':'never'}`:'tunnel state not known'})}
+      hops.push({st:'ok',id:r.id,t:`${r.label} sends it out`,d:[`NAT${w.iface?' on '+w.iface:''}${w.cidr?' as '+w.cidr.split('/')[0]:''}`,!vpn&&net.tunnels?.length&&'not through '+net.tunnels.map(x=>x.desc||x.iface).join(', ')].filter(Boolean).join(' · ')});
+      for(const x of all.slice(k+1)){const n=N(x.id);ids.push(n.id);
+        if(n.type==='modem'){const sm=MODEM?.summary,dbl=w.cidr&&PRIVATE(w.cidr.split('/')[0]);
+          hops.push({st:n.status==='down'?'bad':['bad','warn'].includes(sm?.health)?sm.health:'ok',id:n.id,t:`${n.label} ${n.ip||w.gateway||''}`,d:[n.status==='down'&&'does not answer',dbl&&'second NAT: fine for browsing, but port forwards must be set here too',sm&&`cable signal ${sm.health} (↓ ${(sm.ds_power||[]).join('…')} dBmV, SNR ≥${sm.snr_min} dB, ${sm.uncorrected} uncorrectable)`].filter(Boolean).join(' · ')});if(target)break}
+        else hops.push({st:n.status==='down'?'bad':'ok',id:n.id,t:n.label,d:n.type==='internet'&&w.dns?`provider DNS ${w.dns}`:''})}}
+  }else if(target){if(toDevice(target))hops.push({st:target.status==='down'?'bad':'ok',id:target.id,t:target.label,d:`${target.ip||''}${target.status==='down'?' — offline':''}`})}
+  else if(to.startsWith('ing-')&&N(to)){const ing=N(to),host=ing.host,mw=middlewares(ing),ns=N('ns-'+ing.namespace);
+    const srv=[...nodes.values()].map(n=>n.data).find(n=>n.k8s_node),kn=N('k8s-node-'+srv?.k8s_node)||nodeOf('k8s-node');
+    hops.push({st:'ok',t:`DNS ${host}`,d:srv?`should answer ${srv.ip} for devices at home`:'should answer the address of your cluster'});
+    if(srv)toDevice(srv);else hops.push({st:'warn',t:'Cluster machine not on the map',d:'the path inside your network is not known'});
+    if(kn){ids.push(kn.id);hops.push({st:kn.status==='down'?'bad':'ok',id:kn.id,t:`Ingress controller on ${kn.label}`,d:`${ing.kind} ${ing.namespace}/${ing.name}`})}
+    ids.push(ing.id);hops.push({st:ing.status==='up'?'ok':ing.status==='degraded'||ing.status==='unknown'?'warn':'bad',id:ing.id,t:`HTTPS ${host}`,d:ing.reason||''});
+    const allow=allowOf(ing),login=mw.filter(x=>/forward-?auth|authelia|authentik|oauth/i.test(x));
+    hops.push({st:'ok',t:allow.length?'Address allowlist':'No address allowlist',d:allow.length?allow.join(', '):'any address that can reach the cluster may open it'});
+    if(login.length)hops.push({st:'ok',t:'Login check',d:login.join(', ')});
+    if(ns){ids.push(ns.id);hops.push({st:ns.pods_total&&ns.pods_running===ns.pods_total?'ok':ns.pods_running?'warn':'bad',id:ns.id,t:`Pods in ${ing.namespace}`,d:`${(ing.services||[]).join(', ')} · ${ns.pods_running}/${ns.pods_total} running`})}}
+  const worst=hops.reduce((a,h)=>sev(h.st)>sev(a)?h.st:a,'ok'),first=hops.find(h=>h.st===worst&&worst!=='ok');
+  return {ids:ids.filter((x,i)=>x!==ids[i-1]),hops,worst,first,from:d.id,to}}
+function sev(a){return a==='bad'?2:a==='warn'?1:0}
+function inCidr(ip,c){try{const [n,b]=c.split('/');const v=x=>x.split('.').reduce((a,o)=>a*256+(+o),0);const m=b==null?32:+b;const sh=2**(32-m);return Math.floor(v(ip)/sh)===Math.floor(v(n)/sh)}catch(e){return false}}
+// the menu stays the same element on every live update: replacing it would close it while someone is choosing
+function traceOpts(d){const all=[...nodes.values()].map(n=>n.data),g=(label,l)=>l.length?`<optgroup label="${label}">${l.map(([v,t])=>`<option value="${esc(v)}">${esc(t)}</option>`).join('')}</optgroup>`:'';
+  return `<option value="internet">Internet</option>`+g('Devices',all.filter(x=>x.zone==='lan'&&x.id!==d.id&&x.type!=='internet'&&(x.status!=='down'||'dev:'+x.id===traceTo)).map(x=>['dev:'+x.id,x.label+(x.ip?' · '+x.ip:'')]).sort((a,b)=>a[1].localeCompare(b[1])))+
+    g('Apps',all.filter(x=>x.type==='k8s-ingress').map(x=>[x.id,x.host]).sort((a,b)=>a[1].localeCompare(b[1])))}
+function traceShell(){return `<div class="trto"><label for="traceTo">to</label><select id="traceTo"></select></div><div id="traceOut"></div>`}
+function updateTrace(d){const s=$('traceTo'),o=traceOpts(d);
+  if(s.opts!==o&&(document.activeElement!==s||!s.options.length)){s.innerHTML=s.opts=o;s.value=traceTo;if(s.selectedIndex<0)s.value=traceTo='internet'}
+  trace=computeTrace(d,traceTo);const col={ok:'#3ecf8e',warn:'#f5b942',bad:'#f0616d'};
+  $('traceOut').innerHTML=`<div class="${trace.worst==='ok'?'okc':trace.worst==='warn'?'warnc':'badc'}" style="font-weight:600">${trace.worst==='ok'?'✔ path looks healthy':(trace.worst==='warn'?'⚠ ':'✖ ')+esc(trace.first.t)}</div>
+   <ul class="trace">${trace.hops.map(h=>`<li style="--c:${col[h.st]}"><div class="t">${esc(h.t)}</div><div class="d">${esc(h.d||'')}</div></li>`).join('')}</ul>
+   <div class="sub" style="font-size:11px">Worked out from what your router and cluster report; no test traffic is sent. The path is highlighted on the map.</div>`}
+function wireTrace(){const s=$('traceTo');s.onchange=()=>{traceTo=s.value;s.blur();renderPanel();focusTrace()}}
+// ---- per-device tabs: TCP sessions (router conntrack) and DNS queries (AdGuard)
+function tabCount(k,ip){if(k==='ports')return scans[ip]?.open?`(${scans[ip].open.length})`:'';const x=detail[ip];if(!x)return'';if(k==='sessions')return Array.isArray(x.sessions)?`(${x.sessions.filter(r=>r.proto==='tcp').length})`:'';return Array.isArray(x.dns)?`(${x.dns.length})`:''}
+function wireTabs(d,kb){document.querySelectorAll('#panel .tabs button').forEach(b=>{if(b.dataset.tab===kb)b.focus({preventScroll:true});b.onclick=()=>{panelTab=b.dataset.tab;clearInterval(detailTimer);detailTimer=null;
+  if(panelTab!=='trace')trace=null;if(!['overview','trace','ports'].includes(panelTab)){fetchDetail(d.ip);detailTimer=setInterval(()=>fetchDetail(d.ip),5000)}renderPanel()}});
+  const sb=$('scanB');if(sb)sb.onclick=()=>runScan(d.ip);
+  const u=$('udpT');if(u)u.onchange=()=>{showUdp=u.checked;renderPanel()}}
+async function fetchDetail(ip){try{const r=await fetch('api/device?ip='+encodeURIComponent(ip));detail[ip]=await r.json();if(selected&&panelTab!=='overview')renderPanel()}catch(e){detail[ip]={error:String(e)}}}
+function ago(t){const s=Math.round((Date.now()-new Date(t))/1000);return s<60?s+'s':s<3600?Math.round(s/60)+'m':Math.round(s/3600)+'h'}
+function detailHtml(d){const x=detail[d.ip];if(!x)return'<div class="sub">loading…</div>';
+  const upd=`<div class="sub" style="font-size:11px">refreshes every 5 s · ${new Date(x.ts*1000).toLocaleTimeString()}</div>`;
+  if(panelTab==='sessions'){if(!Array.isArray(x.sessions))return upd+`<div class="st-down">${esc(x.sessions?.error||x.error||'no data')}</div>`;
+    const rows=x.sessions.filter(r=>showUdp||r.proto==='tcp'),tcp=x.sessions.filter(r=>r.proto==='tcp'),est=tcp.filter(r=>r.state==='ESTABLISHED').length;
+    return upd+`<div class="sub">${tcp.length} TCP (${est} established) · ${x.sessions.length-tcp.length} UDP <label style="display:inline-flex;margin-left:10px"><input type="checkbox" id="udpT" ${showUdp?'checked':''}> show UDP</label></div>`+
+      (rows.length?`<table class="dt"><tr class="m"><td>remote</td><td>port</td><td>state</td><td>↓ in</td><td>↑ out</td></tr>`+rows.slice(0,300).map(r=>`<tr title="${esc(r.remote)}:${r.rport} · local port ${r.lport} · ${r.dir==='out'?'outgoing':'incoming'} · ${r.packets} packets"><td>${r.dir==='in'?'⇠ ':''}${esc(trunc(r.name||r.remote,34))}${r.name?` <span class="m">${esc(r.remote)}</span>`:''}</td><td>${r.rport}${r.service?` <span class="m">${esc(r.service)}</span>`:''}</td><td class="st-${r.state==='ESTABLISHED'?'up':r.state==='TIME_WAIT'||r.state==='CLOSE'?'idle':'unknown'}">${esc((r.proto==='udp'?'udp ':'')+(r.state||'').toLowerCase())}</td><td>${fmtB(r.rx)}</td><td>${fmtB(r.tx)}</td></tr>`).join('')+`</table>`:'<div class="sub">no sessions right now</div>')}
+  if(!Array.isArray(x.dns))return upd+`<div class="st-down">${esc(x.dns?.error||'AdGuard not configured')}</div>`;
+  const bl=x.dns.filter(q=>q.blocked).length;
+  return upd+`<div class="sub">${x.dns.length} recent queries from ${esc(d.ip)} · <span class="${bl?'st-down':''}">${bl} blocked</span></div>`+(x.dns.length?`<table class="dt"><tr class="m"><td>domain</td><td>type</td><td>result</td><td>ago</td></tr>`+
+    x.dns.map(q=>`<tr class="${q.blocked?'blk':''}" title="${esc((q.answers||[]).join(', '))}"><td>${esc(trunc(q.domain,40))}</td><td class="m">${esc(q.type)}</td><td class="${q.blocked?'st-down':'m'}">${q.blocked?'blocked':(q.cached?'cached':q.ms+' ms')}</td><td class="m">${ago(q.time)}</td></tr>`).join('')+`</table>`:'<div class="sub">no queries in the recent log (the device may use another DNS server)</div>')}
+function fmtB(b){if(!b)return'0';const u=['B','KB','MB','GB'];let i=0;while(b>=1024&&i<3){b/=1024;i++}return b.toFixed(b<10&&i?1:0)+' '+u[i]}
+function spark(key,color,unit,fmt,id='sp'){const c=$(id),a=hist.get(key)||[];if(!c)return;const w=c.clientWidth,h=c.clientHeight;c.width=w*DPR;c.height=h*DPR;
+  const g=c.getContext('2d');g.scale(DPR,DPR);if(a.length<2)return;const mn=Math.min(...a),mx=Math.max(...a),rg=mx-mn||1;
+  g.beginPath();a.forEach((v,i)=>{const x=i/(a.length-1)*w,y=h-4-(v-mn)/rg*(h-14);i?g.lineTo(x,y):g.moveTo(x,y)});g.strokeStyle=color;g.lineWidth=1.5;g.stroke();
+  g.fillStyle='#8590a3';g.font='10px system-ui';const f=fmt||(v=>Math.round(v*10)/10+unit);g.fillText(f(a[a.length-1]),4,11);g.textAlign='right';g.fillText('max '+f(mx),w-4,11)}
+</script></body></html>
